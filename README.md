@@ -75,3 +75,7 @@ The build is strict on purpose:
 - Reminders last only while the app is running, with no system notifications.
 - No catch-up or recording.
 - Many public streams go offline over time. A dead channel shows a notice, and you keep surfing.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
