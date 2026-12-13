@@ -1,6 +1,7 @@
 package app.surf.tv.data.source
 
 import android.content.Context
+import app.surf.tv.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -21,7 +22,7 @@ class SourceOpener @Inject constructor(
         val raw = when {
             url.startsWith(ASSET_SCHEME) -> context.assets.open(url.removePrefix(ASSET_SCHEME))
             url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true) -> http(url)
-            else -> throw IOException("Links must start with http:// or https://")
+            else -> throw IOException(context.getString(R.string.error_link_scheme))
         }
         return gunzipIfNeeded(BufferedInputStream(raw))
     }
@@ -31,7 +32,7 @@ class SourceOpener @Inject constructor(
         val response = client.newCall(request).execute()
         if (!response.isSuccessful) {
             response.close()
-            throw IOException("Server answered ${response.code}")
+            throw IOException(context.getString(R.string.error_server_answered, response.code))
         }
         return checkNotNull(response.body) { "Empty response" }.byteStream()
     }

@@ -15,12 +15,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
+import app.surf.tv.R
 import app.surf.tv.ui.TvUiState
 import app.surf.tv.ui.theme.SurfColors
 
@@ -32,26 +35,36 @@ internal fun QuickMenu(state: TvUiState, cursor: Int, modifier: Modifier = Modif
         modifier.fillMaxHeight().width(380.dp).background(SurfColors.Panel).padding(28.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(state.current?.name ?: "Menu", fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(
+            state.current?.name ?: stringResource(R.string.menu_title),
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+        )
         Text(state.active?.name.orEmpty(), color = SurfColors.Dim, modifier = Modifier.padding(bottom = 18.dp))
         menuItems().forEachIndexed { index, item ->
             val label = when (item) {
-                MenuItem.Channels -> "Channel list"
-                MenuItem.Guide -> "TV guide"
-                MenuItem.Switcher -> "Switch playlist"
-                MenuItem.Favorite -> if (favorite) "Remove from favorites" else "Add to favorites"
-                MenuItem.Last -> "Last channel"
+                MenuItem.Channels -> stringResource(R.string.menu_channel_list)
+                MenuItem.Guide -> stringResource(R.string.menu_tv_guide)
+                MenuItem.Switcher -> stringResource(R.string.menu_switch_playlist)
+                MenuItem.Favorite -> stringResource(
+                    if (favorite) R.string.menu_remove_favorite else R.string.menu_add_favorite,
+                )
+                MenuItem.Last -> stringResource(R.string.menu_last_channel)
                 MenuItem.CheckChannels -> when {
-                    state.checking -> "Stop checking channels"
-                    state.offlineCount > 0 -> "Recheck channels (${state.offlineCount} hidden)"
-                    else -> "Hide offline channels"
+                    state.checking -> stringResource(R.string.menu_stop_checking)
+                    state.offlineCount > 0 -> {
+                        val hidden = state.offlineCount
+                        pluralStringResource(R.plurals.menu_recheck_channels, hidden, hidden)
+                    }
+                    else -> stringResource(R.string.menu_hide_offline)
                 }
-                MenuItem.Playlists -> "Playlists and settings"
+                MenuItem.Playlists -> stringResource(R.string.menu_playlists)
             }
             MenuRow(label, index == cursor)
         }
         Text(
-            "Shortcuts: OK channel list  ·  GUIDE  ·  number keys  ·  colour keys",
+            stringResource(R.string.menu_shortcuts),
             color = SurfColors.Dim,
             fontSize = 13.sp,
             modifier = Modifier.padding(top = 24.dp),
@@ -83,23 +96,34 @@ internal fun PlaylistSwitcher(state: TvUiState, cursor: Int, modifier: Modifier 
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            "Switch playlist",
+            stringResource(R.string.switcher_title),
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 10.dp),
         )
         state.playlists.forEachIndexed { index, playlist ->
+            val channels = pluralStringResource(R.plurals.channel_count, playlist.channelCount, playlist.channelCount)
             SwitcherRow(
                 badge = "${index + 1}",
                 title = playlist.name,
-                detail = "${playlist.channelCount} channels" + if (playlist.epgUrl != null) ", with guide" else "",
+                detail = if (playlist.epgUrl != null) {
+                    stringResource(R.string.switcher_with_guide, channels)
+                } else {
+                    channels
+                },
                 focused = index == cursor,
                 playing = playlist.id == state.active?.id,
             )
         }
-        SwitcherRow("+", "Add or manage playlists", "", focused = cursor == state.playlists.size, playing = false)
+        SwitcherRow(
+            "+",
+            stringResource(R.string.switcher_manage),
+            "",
+            focused = cursor == state.playlists.size,
+            playing = false,
+        )
         Text(
-            "▲ ▼ choose · OK switch · 1–9 jump · ⏮ ⏭ flip from anywhere",
+            stringResource(R.string.switcher_hint),
             color = SurfColors.Dim,
             fontSize = 13.sp,
             modifier = Modifier.padding(top = 12.dp),
@@ -136,6 +160,13 @@ private fun SwitcherRow(
             Text(title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (detail.isNotEmpty()) Text(detail, color = SurfColors.Dim, fontSize = 13.sp)
         }
-        if (playing) Text("Playing", color = SurfColors.AccentSoft, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        if (playing) {
+            Text(
+                stringResource(R.string.playing),
+                color = SurfColors.AccentSoft,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
     }
 }

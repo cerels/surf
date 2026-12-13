@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import app.surf.tv.R
 import app.surf.tv.data.model.Channel
 import app.surf.tv.ui.Overlay
 import app.surf.tv.ui.TvActions
@@ -157,7 +158,7 @@ internal class KeyDispatcher(
         if (group is ChannelGroup.Named) {
             actions.toggleHidden(group.name)
         } else {
-            actions.showMessage("Only playlist categories can be hidden")
+            actions.showMessage(R.string.msg_only_categories_hide)
         }
     }
 
@@ -198,7 +199,7 @@ internal class KeyDispatcher(
                 actions.tune(channel, ui.list.group)
             }
             program.start > state.now -> actions.toggleReminder(channel, program)
-            else -> actions.showMessage("That programme has already aired")
+            else -> actions.showMessage(R.string.msg_already_aired)
         }
     }
 

@@ -1,34 +1,44 @@
 package app.surf.tv.ui.list
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import app.surf.tv.R
+import app.surf.tv.data.CatalogNames
 import app.surf.tv.data.model.Channel
 import app.surf.tv.ui.TvUiState
 
 @Immutable
 sealed interface ChannelGroup {
-    val label: String
+    data object All : ChannelGroup
 
-    data object All : ChannelGroup {
-        override val label = "All channels"
-    }
+    data object Favorites : ChannelGroup
 
-    data object Favorites : ChannelGroup {
-        override val label = "Favorites"
-    }
+    data object Recent : ChannelGroup
 
-    data object Recent : ChannelGroup {
-        override val label = "Recent"
-    }
-
-    data class Named(val name: String) : ChannelGroup {
-        override val label: String get() = name
-    }
+    data class Named(val name: String) : ChannelGroup
 }
+
+/** The group's name in the app's language; playlist categories iptv-org uses are translated too. */
+@Composable
+@ReadOnlyComposable
+internal fun ChannelGroup.label(): String = when (this) {
+    ChannelGroup.All -> stringResource(R.string.group_all)
+    ChannelGroup.Favorites -> stringResource(R.string.group_favorites)
+    ChannelGroup.Recent -> stringResource(R.string.group_recent)
+    is ChannelGroup.Named -> groupLabel(name)
+}
+
+/** A playlist group title as shown: known iptv-org categories in the app's language, anything else as is. */
+@Composable
+@ReadOnlyComposable
+internal fun groupLabel(name: String): String = CatalogNames.groupRes(name)?.let { stringResource(it) } ?: name
 
 internal fun TvUiState.channelsIn(group: ChannelGroup): List<Channel> =
     index.channelsIn(group, favorites, recents)

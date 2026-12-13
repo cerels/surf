@@ -1,5 +1,6 @@
 package app.surf.tv.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import app.surf.tv.data.model.Channel
 import app.surf.tv.data.model.PlaybackStatus
@@ -86,6 +87,7 @@ interface TvActions : PlaylistActions {
     fun toggleReminder(channel: Channel, program: Program)
     fun watchAlert()
     fun showMessage(text: String)
+    fun showMessage(@StringRes text: Int)
 
     /** Checks every channel of the active playlist and hides the ones not answering; again to stop. */
     fun checkChannels()

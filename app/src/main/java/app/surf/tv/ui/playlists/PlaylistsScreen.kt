@@ -30,13 +30,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -48,11 +50,11 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
+import app.surf.tv.R
 import app.surf.tv.data.CatalogEntry
 import app.surf.tv.data.CatalogSection
 import app.surf.tv.data.DefaultSources
 import app.surf.tv.data.IptvCatalog
-import app.surf.tv.data.Preset
 import app.surf.tv.data.model.Playlist
 import app.surf.tv.ui.TvActions
 import app.surf.tv.ui.TvUiState
@@ -88,14 +90,14 @@ internal fun PlaylistsScreen(state: TvUiState, actions: TvActions, modifier: Mod
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("Playlists", fontSize = 36.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.playlists_title), fontSize = 36.sp, fontWeight = FontWeight.Bold)
             Text(
-                state.busy ?: "One playlist plays at a time. Switch any time with the yellow key or the menu.",
+                state.busy ?: stringResource(R.string.playlists_intro),
                 color = if (busy) SurfColors.AccentSoft else SurfColors.Dim,
             )
             if (state.playlists.isEmpty()) {
                 Text(
-                    "No playlists yet. Add one with a link, or pick a free source on the right.",
+                    stringResource(R.string.playlists_empty),
                     color = SurfColors.Dim,
                 )
             }
@@ -136,9 +138,9 @@ internal fun PlaylistsScreen(state: TvUiState, actions: TvActions, modifier: Mod
 /** The bundled iptv-org catalog, read off the main thread; null until it is ready. */
 @Composable
 private fun rememberCatalog(): State<IptvCatalog?> {
-    val context = LocalContext.current
-    return produceState<IptvCatalog?>(null) {
-        value = withContext(Dispatchers.IO) { IptvCatalog.load(context.assets) }
+    val resources = LocalResources.current
+    return produceState<IptvCatalog?>(null, resources) {
+        value = withContext(Dispatchers.IO) { IptvCatalog.load(resources) }
     }
 }
 
@@ -156,18 +158,19 @@ private fun FreeChannelsColumn(
         modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Free public channels", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text("From the iptv-org project: thousands of publicly available streams.", color = SurfColors.Dim)
+        Text(stringResource(R.string.free_title), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.free_intro), color = SurfColors.Dim)
         DefaultSources.Presets.forEachIndexed { index, preset ->
+            val name = stringResource(preset.name)
             PresetButton(
-                preset = preset,
+                name = name,
                 enabled = !busy,
-                onClick = { actions.addPlaylist(preset.name, preset.url, preset.epgUrl) },
+                onClick = { actions.addPlaylist(name, preset.url, preset.epgUrl) },
                 modifier = if (index == 0 && firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier,
             )
         }
         Text(
-            "One country, language or region at a time",
+            stringResource(R.string.free_one_at_a_time),
             color = SurfColors.Dim,
             modifier = Modifier.padding(top = 6.dp),
         )
@@ -176,11 +179,11 @@ private fun FreeChannelsColumn(
                 onClick = { onBrowse(section) },
                 modifier = Modifier.fillMaxWidth().focusRequester(sectionFocus.getValue(section)),
             ) {
-                Text("${section.title}  ›", maxLines = 1)
+                Text(stringResource(R.string.free_section_button, stringResource(section.title)), maxLines = 1)
             }
         }
         Text(
-            "Add your own",
+            stringResource(R.string.add_own_title),
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 18.dp),
@@ -204,8 +207,12 @@ private fun CatalogBrowser(
     val first = remember { FocusRequester() }
     LaunchedEffect(section, entries.isNotEmpty()) { if (entries.isNotEmpty()) first.requestFocus() }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Free public channels  ›  ${section.title}", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text("${entries.size} playlists. OK adds one, BACK returns.", color = SurfColors.Dim)
+        Text(
+            stringResource(R.string.free_section_title, stringResource(section.title)),
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(pluralStringResource(R.plurals.free_section_count, entries.size, entries.size), color = SurfColors.Dim)
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(vertical = 8.dp),
@@ -213,25 +220,27 @@ private fun CatalogBrowser(
         ) {
             section.everything?.let { preset ->
                 item(key = preset.url) {
+                    val name = stringResource(preset.name)
                     CatalogButton(
-                        title = preset.name,
-                        detail = if (preset.url in added) "added" else "",
+                        title = name,
+                        detail = if (preset.url in added) stringResource(R.string.free_added) else "",
                         enabled = enabled,
-                        onClick = { onAdd(preset.name, preset.url, preset.epgUrl) },
+                        onClick = { onAdd(name, preset.url, preset.epgUrl) },
                         modifier = Modifier.focusRequester(first),
                     )
                 }
             }
             itemsIndexed(entries, key = { _, entry -> entry.url }) { index, entry ->
+                val resources = LocalResources.current
                 val detail = listOfNotNull(
-                    entry.channels?.let { "$it channels" },
-                    "added".takeIf { entry.url in added },
+                    entry.channels?.let { pluralStringResource(R.plurals.channel_count, it, it) },
+                    stringResource(R.string.free_added).takeIf { entry.url in added },
                 ).joinToString("  ·  ")
                 CatalogButton(
                     title = entry.name,
                     detail = detail,
                     enabled = enabled,
-                    onClick = { onAdd(section.playlistName(entry), entry.url, null) },
+                    onClick = { onAdd(section.playlistName(entry, resources), entry.url, null) },
                     modifier = if (index == 0 && section.everything == null) {
                         Modifier.focusRequester(first)
                     } else {
@@ -274,36 +283,47 @@ private fun PlaylistCard(
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(playlist.name + if (active) "   ·   Playing" else "", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text(
+            if (active) stringResource(R.string.playlist_playing, playlist.name) else playlist.name,
+            fontWeight = FontWeight.Bold,
+            fontSize = 18.sp,
+        )
         Text(playlist.url, color = SurfColors.Dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val updated = DateUtils.getRelativeTimeSpanString(playlist.updatedAt).toString()
-        val guide = if (playlist.epgUrl != null) "with guide" else "no guide"
-        Text("${playlist.channelCount} channels, $guide, updated $updated", color = SurfColors.Dim, fontSize = 13.sp)
+        val channels = pluralStringResource(R.plurals.channel_count, playlist.channelCount, playlist.channelCount)
+        val details = if (playlist.epgUrl != null) {
+            R.string.playlist_details_guide
+        } else {
+            R.string.playlist_details_no_guide
+        }
+        Text(stringResource(details, channels, updated), color = SurfColors.Dim, fontSize = 13.sp)
         playlist.error?.let { Text(it, color = SurfColors.Live, fontSize = 13.sp) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 10.dp)) {
             Button(
                 onClick = { if (active) actions.closePlaylists() else actions.switchPlaylist(playlist.id) },
                 modifier = firstButtonModifier,
             ) {
-                Text(if (active) "Watch" else "Switch")
+                Text(stringResource(if (active) R.string.playlist_watch else R.string.playlist_switch))
             }
-            OutlinedButton(onClick = { actions.refreshPlaylist(playlist.id) }, enabled = !busy) { Text("Refresh") }
+            OutlinedButton(onClick = { actions.refreshPlaylist(playlist.id) }, enabled = !busy) {
+                Text(stringResource(R.string.playlist_refresh))
+            }
             OutlinedButton(
                 onClick = {
                     if (confirmDelete) actions.deletePlaylist(playlist.id) else confirmDelete = true
                 },
                 modifier = Modifier.onFocusChanged { if (!it.isFocused) confirmDelete = false },
             ) {
-                Text(if (confirmDelete) "Press again to delete" else "Delete")
+                Text(stringResource(if (confirmDelete) R.string.playlist_delete_confirm else R.string.playlist_delete))
             }
         }
     }
 }
 
 @Composable
-private fun PresetButton(preset: Preset, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun PresetButton(name: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth()) {
-        Text(preset.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -312,20 +332,20 @@ private fun AddPlaylistForm(enabled: Boolean, onAdd: (String, String, String?) -
     var name by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
     var epg by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<Int?>(null) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TvTextField("Name", name, { name = it }, KeyboardType.Text, ImeAction.Next)
-        TvTextField("Playlist link (M3U)", url, { url = it }, KeyboardType.Uri, ImeAction.Next)
-        TvTextField("Guide link (XMLTV, optional)", epg, { epg = it }, KeyboardType.Uri, ImeAction.Done)
-        error?.let { Text(it, color = SurfColors.Live, fontSize = 14.sp) }
+        TvTextField(stringResource(R.string.add_name), name, { name = it }, KeyboardType.Text, ImeAction.Next)
+        TvTextField(stringResource(R.string.add_playlist_link), url, { url = it }, KeyboardType.Uri, ImeAction.Next)
+        TvTextField(stringResource(R.string.add_guide_link), epg, { epg = it }, KeyboardType.Uri, ImeAction.Done)
+        error?.let { Text(stringResource(it), color = SurfColors.Live, fontSize = 14.sp) }
         Button(
             enabled = enabled,
             onClick = {
                 val link = url.trim()
                 val guide = epg.trim()
                 error = when {
-                    !link.isWebLink() -> "The playlist link must start with http:// or https://"
-                    guide.isNotEmpty() && !guide.isWebLink() -> "The guide link must start with http:// or https://"
+                    !link.isWebLink() -> R.string.error_playlist_link
+                    guide.isNotEmpty() && !guide.isWebLink() -> R.string.error_guide_link
                     else -> null
                 }
                 if (error == null) {
@@ -337,7 +357,7 @@ private fun AddPlaylistForm(enabled: Boolean, onAdd: (String, String, String?) -
                 }
             },
         ) {
-            Text("Add playlist")
+            Text(stringResource(R.string.add_button))
         }
     }
 }

@@ -1,9 +1,13 @@
 package app.surf.tv.ui
 
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
+import app.surf.tv.R
+import app.surf.tv.data.AppStrings
+import app.surf.tv.data.CatalogNames
 import app.surf.tv.data.DefaultSources
 import app.surf.tv.data.PlaylistRepository
 import app.surf.tv.data.PrefsRepository
@@ -77,6 +81,7 @@ class TvViewModel @Inject constructor(
     private val repo: PlaylistRepository,
     private val prefs: PrefsRepository,
     private val probe: StreamProbe,
+    private val strings: AppStrings,
     playerFactory: TvPlayerFactory,
 ) : ViewModel(), TvActions {
 
@@ -173,10 +178,11 @@ class TvViewModel @Inject constructor(
         val all = playlists.filterNotNull().first()
         val seed = all.isEmpty() && !prefs.isSeeded()
         val preset = DefaultSources.FirstRun
-        if (seed) setBusy("Loading ${preset.name}…")
+        val name = strings(preset.name)
+        if (seed) setBusy(strings(R.string.busy_loading, name))
         session.update { it.copy(starting = false) }
         // Only remembered on success, so an offline first launch tries again next time.
-        if (seed && loadPlaylist(preset.name, preset.url, preset.epgUrl)) prefs.markSeeded()
+        if (seed && loadPlaylist(name, preset.url, preset.epgUrl)) prefs.markSeeded()
     }
 
     private suspend fun onLineup(line: Lineup) {
@@ -248,7 +254,7 @@ class TvViewModel @Inject constructor(
 
     override fun recall() {
         val previous = state.value.index[session.value.previousKey]
-        if (previous == null) showMessage("No previous channel yet") else tune(previous)
+        if (previous == null) showMessage(R.string.msg_no_previous_channel) else tune(previous)
     }
 
     /** Any press of the remote keeps surfing in the chosen category; a long quiet spell goes back to All. */
@@ -265,9 +271,8 @@ class TvViewModel @Inject constructor(
         val id = session.value.tunedPlaylist ?: return
         viewModelScope.launch {
             val hidden = prefs.toggleHidden(id, group)
-            showMessage(
-                if (hidden) "$group hidden from All channels and the guide" else "$group shown again",
-            )
+            val label = CatalogNames.groupRes(group)?.let { strings(it) } ?: group
+            showMessage(strings(if (hidden) R.string.msg_group_hidden else R.string.msg_group_shown, label))
         }
     }
 
@@ -275,7 +280,8 @@ class TvViewModel @Inject constructor(
         val id = session.value.tunedPlaylist ?: return
         viewModelScope.launch {
             val added = prefs.toggleFavorite(id, channel.key)
-            showMessage(if (added) "${channel.name} added to Favorites" else "${channel.name} removed from Favorites")
+            val text = if (added) R.string.msg_favorite_added else R.string.msg_favorite_removed
+            showMessage(strings(text, channel.name))
         }
     }
 
@@ -307,7 +313,7 @@ class TvViewModel @Inject constructor(
             session.update { it.copy(numberEntry = "") }
             val number = entry.toInt()
             val channel = state.value.index.withNumber(number)
-            if (channel == null) showMessage("No channel $number") else tune(channel)
+            if (channel == null) showMessage(strings(R.string.msg_no_channel_number, number)) else tune(channel)
         }
     }
 
@@ -323,18 +329,20 @@ class TvViewModel @Inject constructor(
     override fun switchPlaylist(playlistId: Long) {
         val target = state.value.playlists.firstOrNull { it.id == playlistId } ?: return
         if (playlistId == activeId.value) {
-            showMessage("Already watching ${target.name}")
+            showMessage(strings(R.string.msg_already_watching, target.name))
             return
         }
         session.update { it.copy(overlay = Overlay.None) }
         viewModelScope.launch { prefs.setActive(playlistId) }
-        showMessage("${target.name}: ${target.channelCount} channels")
+        showMessage(
+            strings.plural(R.plurals.msg_switched_playlist, target.channelCount, target.name, target.channelCount),
+        )
     }
 
     override fun cyclePlaylist(delta: Int) {
         val all = state.value.playlists
         if (all.size < 2) {
-            showMessage("Add another playlist to switch")
+            showMessage(R.string.msg_add_another_playlist)
             return
         }
         val index = all.indexOfFirst { it.id == activeId.value }
@@ -346,11 +354,11 @@ class TvViewModel @Inject constructor(
         val existing = session.value.reminders
         if (id in existing) {
             session.update { it.copy(reminders = existing - id) }
-            showMessage("Reminder removed")
+            showMessage(R.string.msg_reminder_removed)
         } else {
             val reminder = Reminder(channel.key, channel.name, program.title, program.start)
             session.update { it.copy(reminders = existing + (id to reminder)) }
-            showMessage("Reminder set: ${program.title}")
+            showMessage(strings(R.string.msg_reminder_set, program.title))
         }
     }
 
@@ -370,6 +378,8 @@ class TvViewModel @Inject constructor(
         session.update { it.copy(alert = null) }
         state.value.index[alert.channelKey]?.let(::tune)
     }
+
+    override fun showMessage(@StringRes text: Int) = showMessage(strings(text))
 
     override fun showMessage(text: String) {
         session.update { it.copy(message = text) }
@@ -393,7 +403,7 @@ class TvViewModel @Inject constructor(
             s.exitArmed -> return true
             else -> {
                 session.update { it.copy(exitArmed = true) }
-                showMessage("Press BACK again to exit")
+                showMessage(R.string.msg_press_back_to_exit)
                 exitJob?.cancel()
                 exitJob = viewModelScope.launch {
                     delay(MESSAGE_MS)
@@ -417,16 +427,16 @@ class TvViewModel @Inject constructor(
             session.update { it.copy(checking = true) }
             try {
                 var shownAt = 0L
-                showMessage("Checking $total channels…")
+                showMessage(strings.count(R.plurals.msg_checking_start, total))
                 val dead = probe.offline(line.all) { done ->
                     val now = System.currentTimeMillis()
                     if (now - shownAt >= PROGRESS_MS) {
                         shownAt = now
-                        viewModelScope.launch { showMessage("Checking channels: $done of $total · menu to stop") }
+                        viewModelScope.launch { showMessage(strings(R.string.msg_checking_progress, done, total)) }
                     }
                 }.toMutableSet()
                 if (dead.size == total) {
-                    showMessage("No channel answered. Check the internet connection; nothing was hidden.")
+                    showMessage(R.string.msg_no_channel_answered)
                     return@launch
                 }
                 // The channel on screen is clearly working, whatever the check says.
@@ -434,7 +444,11 @@ class TvViewModel @Inject constructor(
                 if (playing != null && state.value.playback == PlaybackStatus.Playing) dead -= playing
                 prefs.setOfflineChannels(id, dead)
                 showMessage(
-                    if (dead.isEmpty()) "All $total channels answered" else "${dead.size} offline channels hidden",
+                    if (dead.isEmpty()) {
+                        strings.count(R.plurals.msg_all_channels_answered, total)
+                    } else {
+                        strings.count(R.plurals.msg_offline_hidden, dead.size)
+                    },
                 )
             } finally {
                 session.update { it.copy(checking = false) }
@@ -455,16 +469,16 @@ class TvViewModel @Inject constructor(
     }
 
     private suspend fun loadPlaylist(name: String, url: String, epgUrl: String?): Boolean {
-        setBusy("Loading $name…")
+        setBusy(strings(R.string.busy_loading, name))
         return try {
             val id = repo.add(name, url, epgUrl, ::setBusy)
             prefs.setActive(id)
             session.update { it.copy(screen = Screen.Player) }
-            showMessage("$name added")
+            showMessage(strings(R.string.msg_playlist_added, name))
             true
         } catch (e: IOException) {
             Log.w(TAG, "Loading playlist $url failed", e)
-            showMessage("Couldn't load playlist: ${e.message}")
+            showMessage(strings(R.string.msg_playlist_load_failed, e.message.orEmpty()))
             false
         } finally {
             setBusy(null)
@@ -476,13 +490,13 @@ class TvViewModel @Inject constructor(
     }
 
     private suspend fun runRefresh(playlistId: Long, quiet: Boolean) {
-        setBusy("Refreshing…")
+        setBusy(strings(R.string.busy_refreshing))
         try {
             repo.refresh(playlistId, ::setBusy)
-            if (!quiet) showMessage("Playlist refreshed")
+            if (!quiet) showMessage(R.string.msg_playlist_refreshed)
         } catch (e: IOException) {
             Log.w(TAG, "Refreshing playlist $playlistId failed", e)
-            showMessage("Refresh failed: ${e.message}")
+            showMessage(strings(R.string.msg_refresh_failed, e.message.orEmpty()))
         } finally {
             setBusy(null)
         }
@@ -492,7 +506,7 @@ class TvViewModel @Inject constructor(
         viewModelScope.launch {
             repo.delete(playlistId)
             prefs.forget(playlistId)
-            showMessage("Playlist removed")
+            showMessage(R.string.msg_playlist_removed)
         }
     }
 

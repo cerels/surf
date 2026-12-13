@@ -69,6 +69,12 @@ The build is strict on purpose:
 - HLS streams that declare only their video codec get that declaration dropped before ExoPlayer reads it, since ExoPlayer would otherwise skip their AAC audio.
 - FFmpeg audio decoders (`org.jellyfin.media3:media3-ffmpeg-decoder`) cover what the TV lacks, such as the MP2 audio of broadcast feeds on the Google TV Streamer. The TV's own decoders are tried first.
 
+## Languages
+
+English, Spanish, Portuguese (Brazil), French and Russian. Surf follows the TV's language, and on Android 13 and later it can also be set per app in the system settings. Every piece of UI text lives in `app/src/main/res/values/strings.xml`, with one translated copy per language in `values-es`, `values-pt-rBR`, `values-fr` and `values-ru`. To add a language, copy `values/strings.xml` into a new `values-<code>` folder and translate it; lint fails on missing plural forms.
+
+Country and language names in the Playlists screen come from the system's own locale data, so they need no translating. iptv-org's region and category names, which are also the groups of the default playlist, are translated in `strings.xml`.
+
 ## Known gaps
 
 - iptv-org playlists come without guide data, so their channels show "No guide information" until you add an XMLTV link.
