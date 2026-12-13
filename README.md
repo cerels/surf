@@ -42,6 +42,16 @@ Install the release build on a TV. The debug build runs Compose without optimisa
 adb -s <device> install -r app/build/outputs/apk/release/app-release.apk
 ```
 
+### Release key
+
+Public releases are signed with Surf's own release key, which is kept outside the repo. To set it up on a new machine, run this once and pick a password when it asks:
+
+```bash
+scripts/create-release-key.sh
+```
+
+It creates `~/.android-keys/surf-release.jks` and writes the `SURF_RELEASE_*` settings to `~/.gradle/gradle.properties`. To build on another machine, copy that keystore and those four lines over instead of making a new key. Back up the keystore and its password: Android only installs an update signed with the same key, so losing either means no Surf update can be installed over an existing one. Without the settings, release builds fall back to the debug key and Gradle prints a warning.
+
 The app is marked `profileable`, so `atrace`/Perfetto can record traces of release builds.
 
 The build is strict on purpose:

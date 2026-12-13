@@ -1,5 +1,14 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+// Release signing. The key lives outside the repo; scripts/create-release-key.sh makes it and writes these
+// properties to ~/.gradle/gradle.properties. Without them, release builds fall back to the debug key.
+val releaseStoreFile = providers.gradleProperty("SURF_RELEASE_STORE_FILE").orNull
+val releaseStorePassword = providers.gradleProperty("SURF_RELEASE_STORE_PASSWORD").orNull
+val releaseKeyAlias = providers.gradleProperty("SURF_RELEASE_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.gradleProperty("SURF_RELEASE_KEY_PASSWORD").orNull
+val hasReleaseKey = listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
+    .all { !it.isNullOrBlank() } && file(releaseStoreFile!!).isFile
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -22,13 +31,28 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the debug key so a release build can be side-loaded for testing.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKey) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.warn("Surf: no release key configured, signing the release build with the debug key.")
+                signingConfigs.getByName("debug")
+            }
         }
     }
 
