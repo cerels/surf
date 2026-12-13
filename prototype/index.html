@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Channel Surf IPTV</title>
+<meta name="claude:search" content="A clickable prototype of a free IPTV player built for channel surfing. Flip channels with the arrow keys, mouse wheel or swipes, open a TiviMate-style channel list with groups, browse a TV guide grid, type channel numbers, set favorites and reminders. Dark living-room TV interface with simulated animated broadcasts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday living-room tool, calm and quick
+   IDEA a TV set with a set-top box: the broadcast fills the glass, overlays slide in over it
+   PICTURE the live channel itself, drawn full screen and changing as you surf
+   COLOUR AND TYPE near-black glass, white ink, one tuning blue, gold for favorites; Manrope
+   LAYOUT full-bleed picture; info bar at the bottom, list from the left, guide over everything; phone keeps the same order */
+:root{color-scheme:dark;--bg:#06070a;--panel:rgba(10,12,17,.96);--card:#171b24;--card2:#202736;--line:rgba(255,255,255,.08);--ink:#f2f4f8;--dim:#9aa3b2;--acc:#3d8bff;--acc2:#8cc2ff;--fav:#ffcc33;--red:#ff4d5e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 Manrope,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}
+#tv{position:fixed;inset:0;overflow:hidden}
+#tv.idle{cursor:none}
+#screen,#noise{position:absolute;inset:0;width:100%;height:100%;display:block}
+#noise{image-rendering:pixelated;opacity:0;transition:opacity .12s;pointer-events:none}
+#noise.on{opacity:1}
+#tuning{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:800;font-size:clamp(28px,6vw,60px);text-shadow:0 2px 14px #000;pointer-events:none;white-space:nowrap}
+#bug{position:absolute;top:max(18px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));font-weight:800;font-size:clamp(13px,1.6vw,18px);opacity:.6;pointer-events:none;text-shadow:0 1px 4px #000}
+.fade{transition:opacity .25s,transform .25s}
+.hide{opacity:0;pointer-events:none}
+#numbox{position:absolute;top:max(70px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));font-size:clamp(40px,7vw,72px);font-weight:800;font-variant-numeric:tabular-nums;background:rgba(0,0,0,.65);padding:2px 20px;border-radius:12px;letter-spacing:.06em}
+#top{position:absolute;top:0;left:0;right:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:max(14px,env(safe-area-inset-top)) max(4vw,16px) 48px;background:linear-gradient(rgba(5,6,9,.85),transparent)}
+.brand{display:inline-flex;align-items:center;gap:10px;margin-right:auto;height:40px;padding:0;border:0;background:none;font-weight:800;font-size:18px;white-space:nowrap;cursor:pointer;overflow:hidden}
+#plname{font-weight:600;font-size:14px;background:rgba(255,255,255,.1);padding:7px 14px;border-radius:18px;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
+#plname::after{content:"  ⇄";color:var(--acc2)}
+.brand:hover #plname,.brand:focus-visible #plname{background:rgba(255,255,255,.2)}
+.brand:focus-visible{outline:none}
+#sw{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.55);padding:16px}
+.swp{width:min(440px,100%);max-height:100%;overflow:auto;background:#10131a;border:1px solid var(--line);border-radius:16px;padding:18px}
+.swp h3{margin:0 0 12px;font-size:18px}
+.sw{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:none;cursor:pointer;margin-bottom:4px}
+.sw .logo{width:40px;height:40px;font-size:16px;background:var(--card2)}
+.sw.act .logo{background:var(--acc)}
+.sw b{display:block}
+.sw:hover{background:rgba(255,255,255,.06)}
+.sw.foc{background:rgba(61,139,255,.24)}
+.sw .chk{color:var(--acc2);font-size:13px;font-weight:700}
+.swh{margin:12px 0}
+.plg{color:var(--acc2);background:rgba(61,139,255,.12);margin-bottom:14px}
+.plg span{overflow:hidden;text-overflow:ellipsis}
+.btn{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:20px;border:0;background:rgba(255,255,255,.1);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.btn:hover,.btn:focus-visible{background:rgba(255,255,255,.2);outline:none}
+.btn:focus-visible{box-shadow:0 0 0 2px var(--acc2)}
+.btn.pri{background:var(--acc);color:#fff}
+.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn.on svg{fill:var(--fav);stroke:var(--fav)}
+@media(max-width:760px){#top .btn .l{display:none}#top .btn{padding:0 11px}.brand .s{display:none}}
+@media(max-width:560px){.plg{margin:0}}
+#info{position:absolute;left:0;right:0;bottom:0;padding:clamp(60px,10vh,120px) max(4vw,16px) max(22px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(5,6,9,.85) 42%,rgba(5,6,9,.97))}
+#info.hide{transform:translateY(24px)}
+.ib{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:clamp(12px,2vw,26px);align-items:center}
+.ib .num{font-size:clamp(34px,5vw,58px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.logo{display:grid;place-items:center;border-radius:10px;font-weight:800;color:#fff;letter-spacing:-.02em;flex:none}
+.ib .logo{width:clamp(60px,7vw,88px);aspect-ratio:16/10;font-size:clamp(16px,1.9vw,23px)}
+.chname{font-size:14px;color:var(--acc2);font-weight:700;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chname .star{color:var(--fav)}
+.ib h2{margin:0;font-size:clamp(20px,2.6vw,30px);line-height:1.1;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
+.bar{height:4px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden;margin:8px 0 6px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.next{color:var(--dim);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next b{color:var(--ink);font-weight:600}
+.side{text-align:right;white-space:nowrap}
+.clock{font-size:clamp(20px,2.4vw,28px);font-weight:700;font-variant-numeric:tabular-nums}
+.tags{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.tag{font-size:12px;font-weight:700;border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:1px 6px}
+@media(max-width:600px){.ib{grid-template-columns:auto minmax(0,1fr)}.ib .logo,.ib .side{display:none}}
+#hint{position:absolute;left:50%;top:max(84px,calc(env(safe-area-inset-top) + 70px));transform:translateX(-50%);width:min(560px,calc(100% - 32px));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+#hint.hide{transform:translate(-50%,-10px)}
+#hint h3{margin:0 0 8px;font-size:16px}
+#hint ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 18px;color:var(--dim);font-size:14px}
+kbd{display:inline-block;min-width:22px;text-align:center;font:700 12px Manrope,sans-serif;color:var(--ink);background:var(--card2);border-radius:5px;padding:2px 6px;margin-right:6px}
+#list{position:absolute;top:0;bottom:0;left:0;width:min(960px,100%);display:grid;grid-template-columns:190px minmax(0,1fr) 310px;background:linear-gradient(90deg,rgba(8,9,13,.98) 75%,rgba(8,9,13,.9));transform:translateX(-102%);transition:transform .25s;box-shadow:20px 0 60px rgba(0,0,0,.5)}
+#list.open{transform:none}
+.groups{padding:max(22px,env(safe-area-inset-top)) 8px 20px max(10px,env(safe-area-inset-left));border-right:1px solid var(--line);overflow:auto}
+.groups h3,.det h3{margin:0 12px 12px;font-size:13px;color:var(--dim);font-weight:600}
+.g{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:8px;color:var(--dim);font-weight:600;cursor:pointer;white-space:nowrap}
+.g em{font-style:normal;font-variant-numeric:tabular-nums;opacity:.7}
+.g.sel{color:var(--ink);background:rgba(255,255,255,.07)}
+.g.foc{background:var(--acc);color:#fff}
+.g .gn{flex:1;overflow:hidden;text-overflow:ellipsis}
+.g .eye{border:0;background:none;color:inherit;opacity:0;cursor:pointer;width:26px;height:22px;margin:-2px -6px -2px 0;border-radius:6px;display:grid;place-items:center;padding:0}
+.g .eye svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.g:hover .eye,.g.foc .eye,.g.off .eye{opacity:.85}
+.g .eye:hover{background:rgba(255,255,255,.15);opacity:1}
+.g.off .gn{text-decoration:line-through;opacity:.55}
+.g.off em{opacity:.4}
+.groups .gh{margin:4px 12px 10px;font-size:12px;color:var(--dim);opacity:.8}
+.chs .note{margin:0 16px 10px;padding:9px 12px;border-radius:8px;background:rgba(255,255,255,.06);color:var(--dim);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0}
+.chip{height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip.off{color:var(--dim);text-decoration:line-through;background:none}
+.chip:focus-visible{outline:2px solid var(--acc2)}
+.dlg h3{margin:22px 0 2px;font-size:16px}
+.chs{overflow:auto;padding:12px 0 20px}
+.chs .empty{padding:30px 20px;color:var(--dim)}
+.c{display:grid;grid-template-columns:34px 54px minmax(0,1fr);gap:12px;align-items:center;padding:8px 16px 8px 13px;cursor:pointer;border-left:3px solid transparent}
+.c .n{color:var(--dim);font-variant-numeric:tabular-nums;text-align:right;font-weight:700}
+.c .logo{width:54px;height:34px;font-size:13px;border-radius:6px}
+.c .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c .t .star{color:var(--fav);margin-left:6px}
+.c .p{color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c .bar{margin:5px 0 0;height:3px}
+.c.cur{border-left-color:var(--acc)}
+.c.cur .t{color:var(--acc2)}
+.c:hover{background:rgba(255,255,255,.04)}
+.c.foc{background:rgba(61,139,255,.24)}
+.det{padding:max(22px,env(safe-area-inset-top)) 22px 22px;border-left:1px solid var(--line);overflow:auto}
+.det h3{margin:0 0 12px}
+.det h2{margin:6px 0 4px;font-size:22px;line-height:1.15}
+.det p{color:var(--dim);margin:10px 0 18px}
+.up{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:14px}
+.up span{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:880px){#list{grid-template-columns:160px minmax(0,1fr)}.det{display:none}}
+@media(max-width:560px){#list{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.groups{display:flex;gap:6px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:max(12px,env(safe-area-inset-top)) 12px 10px}.groups h3{display:none}.g{flex:none;padding:8px 12px}}
+#guide{position:absolute;inset:0;background:var(--panel);display:grid;grid-template-rows:auto auto minmax(0,1fr);--cw:220px;transition:opacity .2s}
+.ghead{display:grid;grid-template-columns:minmax(0,1fr) min(34vw,340px);gap:24px;padding:max(18px,env(safe-area-inset-top)) max(4vw,16px) 16px;border-bottom:1px solid var(--line)}
+.ghead h2{margin:4px 0;font-size:clamp(22px,3vw,32px);line-height:1.1;letter-spacing:-.01em}
+.ghead p{color:var(--dim);margin:8px 0 12px;max-width:60ch}
+.gact{display:flex;gap:8px;flex-wrap:wrap}
+.pv{position:relative;align-self:start}
+#pv{width:100%;aspect-ratio:16/9;border-radius:10px;background:#000;display:block}
+.pv div{font-size:13px;color:var(--dim);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.times{display:grid;grid-template-columns:var(--cw) minmax(0,1fr);padding:0 max(4vw,16px) 0 0;color:var(--dim);font-size:13px;font-weight:700}
+.times .day{padding:10px 0 10px max(4vw,16px);white-space:nowrap}
+.slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.slots span{padding:10px 0 10px 8px;border-left:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gbody{overflow:auto;padding:0 max(4vw,16px) 30px 0}
+.row{display:grid;grid-template-columns:var(--cw) minmax(0,1fr);height:58px;border-top:1px solid var(--line)}
+.rc{display:flex;align-items:center;gap:10px;padding:0 12px 0 max(4vw,16px);cursor:pointer;white-space:nowrap;overflow:hidden}
+.rc .n{color:var(--dim);font-weight:700;width:22px;text-align:right;font-variant-numeric:tabular-nums}
+.rc .logo{width:44px;height:28px;font-size:11px;border-radius:5px}
+.rc .t{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.row.foc .rc{background:rgba(61,139,255,.16)}
+.row.cur .rc .t{color:var(--acc2)}
+.tl{position:relative}
+.pg{position:absolute;top:4px;bottom:4px;background:var(--card);border-radius:6px;padding:7px 10px;overflow:hidden;cursor:pointer;border-right:3px solid var(--panel)}
+.pg b{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg span{display:block;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.pg.now{background:var(--card2)}
+.pg.rem b::before{content:"● ";color:var(--fav)}
+.pg:hover{background:#2a3242}
+.pg.sel{background:var(--acc)}
+.pg.sel span{color:#dfe9ff}
+.nl{position:absolute;top:0;bottom:0;width:2px;background:var(--red);pointer-events:none}
+@media(max-width:700px){#guide{--cw:84px}.rc .t,.rc .n{display:none}.ghead{grid-template-columns:minmax(0,1fr)}.pv{display:none}.slots span:nth-child(even){color:transparent}}
+#src{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.6);padding:16px}
+.dlg{width:min(620px,100%);max-height:100%;overflow:auto;background:#10131a;border:1px solid var(--line);border-radius:16px;padding:22px}
+.dlg h2{margin:0 0 4px;font-size:24px}
+.dlg>p{color:var(--dim);margin:0 0 18px}
+.pl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border-radius:10px;background:var(--card);margin-bottom:8px}
+.pl .logo{width:42px;height:42px;background:var(--card2);font-size:12px}
+.pl b{display:block}
+.pl span{color:var(--dim);font-size:13px;overflow-wrap:anywhere}
+.x{border:0;background:none;color:var(--dim);cursor:pointer;width:40px;height:40px;border-radius:20px;font-size:20px}
+.x:hover{background:var(--card2);color:var(--ink)}
+form{display:grid;gap:12px;margin-top:18px}
+label{display:grid;gap:5px;font-size:14px;font-weight:600}
+input{height:46px;border-radius:10px;border:1px solid #333b4a;background:#0b0d12;padding:0 12px;font-size:16px;user-select:text}
+input:focus{outline:2px solid var(--acc);border-color:transparent}
+.err{color:var(--red);font-size:14px;min-height:1em}
+.free{margin:18px 0 0;padding:12px 14px;border-radius:10px;background:rgba(61,139,255,.1);color:var(--acc2);font-size:14px}
+#toast{position:absolute;left:50%;bottom:max(30px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#111;font-weight:700;padding:10px 18px;border-radius:24px;white-space:nowrap}
+#toast.hide{transform:translate(-50%,10px)}
+@media(prefers-reduced-motion:reduce){.fade,#list{transition:none}}
+</style></head><body>
+<div id="tv">
+  <canvas id="screen"></canvas>
+  <canvas id="noise" width="160" height="90"></canvas>
+  <div id="tuning" class="fade hide"></div>
+  <div id="bug" class="fade"></div>
+  <div id="numbox" class="fade hide"></div>
+
+  <div id="top" class="fade hide">
+    <button class="brand" id="bPL" title="Switch playlist (P)"><span class="s">Surf</span><span id="plname">Home playlist</span></button>
+    <button class="btn" id="bList" title="Channel list (←)"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="l">Channels</span></button>
+    <button class="btn" id="bGuide" title="TV guide (G)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M9 10v10"/></svg><span class="l">Guide</span></button>
+    <button class="btn" id="bDown" title="Channel down (↓)"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span class="l">CH−</span></button>
+    <button class="btn" id="bUp" title="Channel up (↑)"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg><span class="l">CH+</span></button>
+    <button class="btn" id="bBack" title="Last channel (Backspace)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg><span class="l">Last</span></button>
+    <button class="btn" id="bFav" title="Favorite (F)"><svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4l-5.6 2.9 1.1-6.2L3 9.7l6.2-.9z"/></svg><span class="l">Favorite</span></button>
+    <button class="btn" id="bSrc" title="Playlists"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span class="l">Playlists</span></button>
+  </div>
+
+  <div id="info" class="fade hide"><div class="ib">
+    <div class="num" id="iNum"></div>
+    <div class="logo" id="iLogo"></div>
+    <div>
+      <div class="chname" id="iName"></div>
+      <h2 id="iTitle"></h2>
+      <div class="meta" id="iTime"></div>
+      <div class="bar"><i id="iBar"></i></div>
+      <div class="next" id="iNext"></div>
+    </div>
+    <div class="side"><div class="clock" id="iClock"></div><div class="tags"><span class="tag" id="iPL"></span><span class="tag">HD</span><span class="tag" id="iCatch">Catch-up</span></div></div>
+  </div></div>
+
+  <div id="hint" class="fade hide">
+    <h3>Just start flipping</h3>
+    <ul>
+      <li><kbd>↑</kbd><kbd>↓</kbd>Change channel</li>
+      <li><kbd>←</kbd>Channel list and groups</li>
+      <li><kbd>G</kbd>TV guide</li>
+      <li><kbd>P</kbd>Switch playlist, <kbd>[</kbd><kbd>]</kbd>flip</li>
+      <li><kbd>0–9</kbd>Type a channel number</li>
+      <li><kbd>⌫</kbd>Jump to last channel</li>
+      <li><kbd>F</kbd>Favorite</li>
+      <li><kbd>H</kbd>Hide a genre (in the list)</li>
+      <li><kbd>Enter</kbd>Show info</li>
+    </ul>
+    <p class="meta" style="margin:10px 0 0">On touch: swipe up or down to surf, swipe right for the list, tap for info. Mouse wheel works too.</p>
+  </div>
+
+  <aside id="list" aria-label="Channel list">
+    <div class="groups" id="groups"></div>
+    <div class="chs" id="chs"></div>
+    <div class="det" id="det"></div>
+  </aside>
+
+  <section id="guide" class="hide" aria-label="TV guide">
+    <div class="ghead">
+      <div id="gdet"></div>
+      <div class="pv"><canvas id="pv" width="320" height="180"></canvas><div id="pvcap"></div></div>
+    </div>
+    <div class="times"><div class="day" id="gday"></div><div class="slots" id="slots"></div></div>
+    <div class="gbody" id="gbody"></div>
+  </section>
+
+  <div id="src" class="fade hide">
+    <div class="dlg" role="dialog" aria-label="Playlists">
+      <div style="display:flex;justify-content:space-between;align-items:start;gap:12px"><div><h2>Playlists</h2></div><button class="x" id="srcX" aria-label="Close">×</button></div>
+      <p>Add any M3U or Xtream-style playlist and an XMLTV guide. Prototype only: nothing is fetched.</p>
+      <div id="pls"></div>
+      <h3>Genres in <span id="gpl"></span></h3>
+      <p class="meta" style="margin:0">Hidden genres are skipped while surfing and left out of the channel list and guide. Tap to show or hide.</p>
+      <div class="chips" id="gchips"></div>
+      <form id="addf" novalidate>
+        <label for="fName">Name<input id="fName" placeholder="Living room" autocomplete="off"></label>
+        <label for="fUrl">Playlist URL (M3U)<input id="fUrl" placeholder="http://192.168.1.20/playlist.m3u" autocomplete="off" inputmode="url"></label>
+        <label for="fEpg">Guide URL (XMLTV, optional)<input id="fEpg" placeholder="http://192.168.1.20/guide.xml" autocomplete="off" inputmode="url"></label>
+        <div class="err" id="fErr"></div>
+        <div><button class="btn pri" type="submit">Add playlist</button></div>
+      </form>
+      <div class="free">No premium tier. Multiple playlists, the guide, favorites, reminders, catch-up and number entry are all part of the base app.</div>
+    </div>
+  </div>
+
+  <div id="sw" class="fade hide">
+    <div class="swp" role="dialog" aria-label="Switch playlist">
+      <h3>Switch playlist</h3>
+      <div id="swl"></div>
+      <div class="meta swh"><kbd>↑</kbd><kbd>↓</kbd>choose, <kbd>Enter</kbd>switch. From anywhere, <kbd>[</kbd><kbd>]</kbd>flip to the previous or next playlist.</div>
+      <button class="btn" id="swManage">Add or remove playlists</button>
+    </div>
+  </div>
+
+  <div id="toast" class="fade hide"></div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const hs=(h,s,l,a=1)=>`hsla(${h},${s}%,${l}%,${a})`;
+const rng=seed=>{let s=Math.abs(Math.floor(seed))%2147483647||1;return()=>(s=s*16807%2147483647)/2147483647};
+const MIN=60000;
+const fmt=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const dur=ms=>{const m=Math.round(ms/MIN);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
+
+const K={
+ news:{g:'News',d:[30,30,60],t:['Morning Briefing','World Today','Market Close','The Evening Edition','Live at Noon','Newsroom','Night Desk','Politics Hour','Headlines Now'],x:['Top stories, live reports and analysis from the newsroom.','Breaking news and interviews from around the world.','The day in politics, business and weather.']},
+ weather:{g:'News',d:[30,60],t:['Forecast Live','Storm Watch','Weekend Outlook','Weather on the Hour'],x:['Regional radar, travel conditions and the seven-day outlook.','Meteorologists track the system moving in from the coast.']},
+ sports:{g:'Sports',d:[120,90,60,30],t:['League Live: Rovers v Ducks','Matchday Countdown','Classic Matches','Sports Desk','Cup Highlights','Live: City v Harbor','Postgame Talk'],x:['Full live coverage with build-up and analysis.','Goals, saves and talking points from the weekend.','Former players break down the big moments.']},
+ movie:{g:'Movies',d:[90,120,105],t:['The Long Night','Paper Lanterns','Iron Coast','Summer of the Comet','Last Train North','Glass Harbor','The Quiet Signal','Red Desert'],x:['Drama. A small-town radio operator hears a message nobody else can.','Thriller. A night ferry, a missing passenger and one storm.','Adventure. Two siblings cross the country to see a comet.']},
+ kids:{g:'Kids',d:[15,30,30],t:['Captain Sprout','Bloop and Friends','Moon Garden','Tiny Builders','Rocket Pals','The Puddle Club'],x:['Animated adventures for ages 3 to 7.','Songs, stories and silly experiments.']},
+ music:{g:'Music',d:[60,60,120],t:['Top 20 Countdown','Live Sessions','Throwback Hour','Non-Stop Hits','Acoustic Rooms','Club Mix'],x:['Back-to-back videos and live performances.','Fan favourites from the last three decades.']},
+ docs:{g:'Documentary',d:[60,60,30],t:['Ocean Giants','The Great Migration','Lost Cities','Planet Rivers','Night Hunters','Engines of Empire'],x:['Filmed over three years across five continents.','How landscapes shape the animals that live in them.']},
+ local:{g:'Local',d:[30,60],t:['City Council Live','Community Calendar','High School Football','Local Eats','Harbor Report','Town Hall'],x:['Unedited coverage of public meetings.','What is on around town this week.']}
+};
+const mk=a=>a.map((x,i)=>({i,n:i+1,name:x[0],kind:x[1],hue:x[2],short:x[3],group:K[x[1]].g}));
+const HOME=[['Metro 24','news',212,'M24'],['Global Wire','news',2,'GW'],['Capitol Report','news',228,'CR'],['Weather Now','weather',195,'WX'],
+['Arena One','sports',350,'A1'],['Arena Two','sports',25,'A2'],['Pitchside','sports',170,'PS'],['Courtside','sports',45,'CS'],
+['Cine Classic','movie',38,'CC'],['Midnight Reel','movie',258,'MR'],['Action Max','movie',8,'AX'],['Indie Lens','movie',300,'IL'],
+['Little Planet','kids',190,'LP'],['Bubble Jr','kids',325,'BJ'],['Toonville','kids',48,'TO'],
+['Pulse','music',280,'PL'],['Vinyl Hits','music',18,'VH'],['Loud Live','music',338,'LL'],
+['Wild Earth','docs',100,'WE'],['Deep Blue','docs',205,'DB'],['Atlas History','docs',32,'AH'],
+['City 7','local',215,'C7'],['Harbor TV','local',185,'HT'],['Valley Access','local',125,'VA']];
+const SPORTS=[['Arena One','sports',350,'A1'],['Arena Two','sports',25,'A2'],['Arena Three','sports',200,'A3'],['Pitchside','sports',170,'PS'],['Pitchside Extra','sports',150,'PX'],['Courtside','sports',45,'CS'],['Goal Rush','sports',90,'GR'],['Fight Night','sports',0,'FN'],['Sports Wire','news',215,'SW'],['Score Center','news',30,'SC']];
+const FAMILY=[['Little Planet','kids',190,'LP'],['Bubble Jr','kids',325,'BJ'],['Toonville','kids',48,'TO'],['Sprout Box','kids',140,'SB'],['Wild Earth','docs',100,'WE'],['Deep Blue','docs',205,'DB'],['Family Flix','movie',20,'FF'],['Saturday Matinee','movie',270,'SM'],['Sing Along','music',300,'SA'],['Weather Now','weather',195,'WX']];
+const PL=[{id:'home',name:'Home playlist',url:'http://192.168.1.20/home.m3u',epg:'http://192.168.1.20/guide.xml',ch:mk(HOME)},
+ {id:'sports',name:'Sports pack',url:'http://sports.example.net/get.php?type=m3u',epg:'http://sports.example.net/xmltv.php',ch:mk(SPORTS)},
+ {id:'family',name:'Family',url:'http://192.168.1.20/family.m3u',epg:'',ch:mk(FAMILY)}];
+let P=PL[0],CH=P.ch,GROUPS=[];
+const groupsOf=()=>['All','Favorites','Recent',...new Set(CH.map(c=>c.group))];
+const GENRES=()=>[...new Set(CH.map(c=>c.group))];
+/* hidden genres: per playlist; skipped by surfing, the All list, Recent and the guide */
+const shown=()=>CH.filter(c=>!hidden.has(c.group));
+const isGenre=g=>!['All','Favorites','Recent'].includes(g);
+const logo=c=>`background:${hs(c.hue,60,40)}`;
+
+const day0=new Date();day0.setHours(0,0,0,0);
+const memo=new WeakMap();
+function progs(ch){
+ if(memo.has(ch))return memo.get(ch);
+ const k=K[ch.kind],r=rng(ch.n*977+ch.hue*13+day0.getDate()*31),out=[];
+ let t=day0.getTime()-12*60*MIN;const end=day0.getTime()+36*60*MIN;
+ while(t<end){const d=k.d[Math.floor(r()*k.d.length)];out.push({s:t,e:t+d*MIN,title:k.t[Math.floor(r()*k.t.length)],desc:k.x[Math.floor(r()*k.x.length)]});t+=d*MIN}
+ memo.set(ch,out);return out;
+}
+const progAt=(ch,t)=>progs(ch).find(p=>p.s<=t&&p.e>t);
+const nowP=ch=>progAt(ch,Date.now());
+const pct=p=>Math.max(0,Math.min(100,(Date.now()-p.s)/(p.e-p.s)*100));
+
+let st={pl:'home',per:{}};
+try{const o=JSON.parse(localStorage.getItem('surf')||'{}');if(o.per)st=o;else if('cur' in o)st.per.home={cur:o.cur,favs:o.favs||[],recent:o.recent||[]}}catch(e){}
+const reminders=new Set();
+let favs=new Set(),recent=[],hidden=new Set(),cur=0,prev=null;
+/* each playlist remembers its own last channel, favorites and recents */
+function load(id){P=PL.find(p=>p.id===id)||PL[0];CH=P.ch;GROUPS=groupsOf();const s=st.per[P.id]||{};
+ cur=CH[s.cur]?s.cur:0;favs=new Set((s.favs||[]).filter(i=>CH[i]));recent=(s.recent||[]).filter(i=>CH[i]);hidden=new Set((s.hidden||[]).filter(g=>GROUPS.includes(g)));prev=null;$('#plname').textContent=P.name}
+const save=()=>{st.pl=P.id;st.per[P.id]={cur,favs:[...favs],recent,hidden:[...hidden]};try{localStorage.setItem('surf',JSON.stringify(st))}catch(e){}};
+
+/* ---------- broadcast renderer ---------- */
+const cv=$('#screen'),cx=cv.getContext('2d');let W=0,H=0;
+function fit(){const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)}
+const screenRO=new ResizeObserver(fit);screenRO.observe(cv);
+const S=()=>Math.min(W,H*1.7);
+const HEAD=['Transit strike talks resume Thursday','Council approves new riverside park','Markets close higher after quiet session','Heat advisory lifted for coastal towns','Library extends weekend hours','Rail line reopens after repairs'];
+const SUBS=['Did you hear that?','We leave at first light.','It was never about the money.','Keep the lights off.','Someone has to stay behind.','Then we wait for the signal.'];
+const EVENTS=['Farmers market, Saturday 8 AM','Library book sale, Sunday 10 AM','Council meeting, Tuesday 7 PM','Harbor cleanup, Wednesday 9 AM','Youth orchestra, Friday 6 PM'];
+function bg(c,a,b,y0=0,y1=H){const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,y0,W,y1-y0)}
+function lower3(c,ch,a,b){const f=Math.max(13,S()*.03),x=W*.05,y=H*.7,w=Math.min(W-2*x,f*26);
+ c.fillStyle=hs(ch.hue,80,44);c.fillRect(x,y,w,f*1.8);c.fillStyle='#fff';c.font=`800 ${f}px Manrope,sans-serif`;c.textBaseline='middle';c.fillText(a,x+f*.6,y+f*.92,w-f*1.2);
+ c.fillStyle='rgba(255,255,255,.94)';c.fillRect(x,y+f*1.8,w,f*1.5);c.fillStyle='#14171f';c.font=`600 ${f*.78}px Manrope,sans-serif`;c.fillText(b,x+f*.6,y+f*2.56,w-f*1.2)}
+function ticker(c,t,s){const h=Math.max(22,H*.06),y=H-h-H*.03,f=h*.48;c.fillStyle='rgba(6,8,12,.92)';c.fillRect(0,y,W,h);c.font=`600 ${f}px Manrope,sans-serif`;c.fillStyle='#fff';c.textBaseline='middle';
+ const w=c.measureText(s).width,x=W-(t*Math.max(60,W*.07))%(w+W);c.fillText(s,x,y+h/2);c.fillStyle=hs(355,85,50);c.fillRect(0,y,h*2.3,h);c.fillStyle='#fff';c.font=`800 ${f}px Manrope,sans-serif`;c.fillText('LIVE',h*.45,y+h/2)}
+const D={
+ news(c,t,ch,p){bg(c,hs(ch.hue,55,22),hs(ch.hue,60,6));const s=S();
+  for(let i=0;i<4;i++){c.fillStyle=hs(ch.hue+25,70,34+8*Math.sin(t*.7+i),.45);c.fillRect(W*(.06+i*.235),H*.1,W*.2,H*.34)}
+  c.fillStyle=hs(ch.hue,30,9);c.fillRect(0,H*.6,W,H*.4);
+  const ax=W*.5+Math.sin(t*1.1)*s*.004,ay=H*.62;
+  c.fillStyle='#232a38';c.beginPath();c.moveTo(ax-s*.11,ay);c.quadraticCurveTo(ax-s*.1,ay-s*.12,ax,ay-s*.13);c.quadraticCurveTo(ax+s*.1,ay-s*.12,ax+s*.11,ay);c.fill();
+  c.fillStyle='#e9eef6';c.beginPath();c.moveTo(ax-s*.02,ay-s*.128);c.lineTo(ax,ay-s*.08);c.lineTo(ax+s*.02,ay-s*.128);c.fill();
+  c.fillStyle='#c4927a';c.beginPath();c.arc(ax,ay-s*.175,s*.045,0,7);c.fill();
+  c.fillStyle='#2b1d18';c.beginPath();c.arc(ax,ay-s*.188,s*.047,Math.PI,0);c.fill();
+  c.fillStyle=hs(ch.hue,25,18);c.fillRect(W*.12,H*.6,W*.76,H*.08);c.fillStyle=hs(ch.hue,45,34);c.fillRect(W*.12,H*.6,W*.76,3);
+  lower3(c,ch,p.title,HEAD[Math.floor(t/7)%HEAD.length]);ticker(c,t,HEAD.join('      ●      '))},
+ weather(c,t,ch,p){bg(c,hs(205,55,30),hs(212,60,14));const r=rng(ch.n*7),s=S();
+  for(let i=0;i<7;i++){c.fillStyle=hs(95+r()*30,28,30+r()*8);c.beginPath();c.ellipse(W*r(),H*(.2+r()*.5),s*(.12+r()*.18),s*(.06+r()*.1),r()*3,0,7);c.fill()}
+  for(let i=0;i<7;i++){const x=((r()*W*1.3+t*W*.012*(1+i%3))%(W*1.3))-W*.15;c.fillStyle='rgba(240,245,255,.42)';c.beginPath();c.ellipse(x,H*(.15+r()*.45),s*(.08+r()*.07),s*.035,0,0,7);c.fill()}
+  const cities=[['Northport',.22,.3],['Ridge',.62,.22],['Bayview',.42,.5],['Southend',.75,.55]];
+  c.font=`800 ${Math.max(14,s*.035)}px Manrope,sans-serif`;c.textBaseline='middle';
+  cities.forEach(([n,x,y],i)=>{const tp=17+Math.round(6*r());c.fillStyle='#fff';c.fillText(tp+'°',W*x,H*y);c.font=`600 ${Math.max(12,s*.02)}px Manrope,sans-serif`;c.fillText(n,W*x,H*y+s*.03);c.font=`800 ${Math.max(14,s*.035)}px Manrope,sans-serif`});
+  lower3(c,ch,p.title,'Showers moving east this evening, clearing by morning')},
+ sports(c,t,ch,p){const s=S(),n=12;for(let i=0;i<n;i++){c.fillStyle=hs(125,42,i%2?27:31);c.fillRect(W*i/n,0,W/n+1,H)}
+  const m=Math.min(W,H)*.06;c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=2;c.strokeRect(m,m,W-2*m,H-2*m);c.beginPath();c.moveTo(W/2,m);c.lineTo(W/2,H-m);c.stroke();c.beginPath();c.arc(W/2,H/2,s*.08,0,7);c.stroke();
+  c.strokeRect(m,H*.3,W*.1,H*.4);c.strokeRect(W-m-W*.1,H*.3,W*.1,H*.4);
+  let bx=0,by=0;for(let i=0;i<16;i++){const x=W*(.12+.76*(.5+.45*Math.sin(t*.22*(1+(i%5)*.12)+i*2.1))),y=H*(.14+.72*(.5+.45*Math.cos(t*.18*(1+(i%3)*.15)+i*1.3)));
+   if(!i){bx=x+s*.02;by=y}c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(x+3,y+4,s*.013,s*.008,0,0,7);c.fill();c.fillStyle=i%2?hs(ch.hue,78,52):'#f4f4f4';c.beginPath();c.arc(x,y,s*.012,0,7);c.fill()}
+  c.fillStyle='#fff';c.beginPath();c.arc(bx,by,s*.006,0,7);c.fill();
+  const r=rng(p.s/MIN),mn=Math.max(0,Math.min(90,Math.floor((Date.now()-p.s)/MIN))),f=Math.max(13,s*.026),x=W*.05,y=Math.max(18,H*.06);
+  c.fillStyle='rgba(8,10,14,.88)';c.fillRect(x,y,f*12,f*1.9);c.fillStyle=hs(ch.hue,78,48);c.fillRect(x,y,f*.4,f*1.9);c.fillStyle='#fff';c.font=`800 ${f}px Manrope,sans-serif`;c.textBaseline='middle';
+  c.fillText(`ROV ${Math.floor(r()*4)}  –  ${Math.floor(r()*3)} DUC`,x+f*.9,y+f*.95);c.fillStyle='#cfd6e2';c.fillText(mn+"'",x+f*9.4,y+f*.95)},
+ movie(c,t,ch,p){const s=S(),lb=H*.12;bg(c,hs(ch.hue,55,8),hs(ch.hue+30,65,36),lb,H-lb);
+  const g=c.createRadialGradient(W*.7,H*.38,0,W*.7,H*.38,s*.25);g.addColorStop(0,hs(ch.hue+40,90,80,.5));g.addColorStop(1,hs(ch.hue+40,90,80,0));c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.fillStyle=hs(ch.hue+40,90,82);c.beginPath();c.arc(W*.7,H*.38,s*.05,0,7);c.fill();
+  const r=rng(ch.n*31);let x=0;while(x<W){const bw=W*(.03+r()*.06),bh=H*(.08+r()*.3);c.fillStyle=hs(ch.hue,40,6);c.fillRect(x,H*.88-bh,bw,bh);
+   for(let k=0;k<4;k++){if(r()>.55){c.fillStyle=hs(45,90,70,.55+.3*Math.sin(t*.5+k+x));c.fillRect(x+bw*(.2+r()*.6),H*.88-bh+bh*(.15+r()*.7),3,4)}}x+=bw+1}
+  c.fillStyle='#ffd27a';c.beginPath();c.arc((t*W*.05)%(W+40)-20,H*.86,2.5,0,7);c.fill();
+  c.fillStyle='#000';c.fillRect(0,0,W,lb);c.fillRect(0,H-lb,W,lb);
+  const f=Math.max(14,s*.028);c.font=`600 ${f}px Manrope,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=4;c.strokeStyle='#000';
+  const sub=SUBS[Math.floor(t/4)%SUBS.length];if((t%4)<3.2){c.strokeText(sub,W/2,H-lb-f*1.4);c.fillStyle='#fff';c.fillText(sub,W/2,H-lb-f*1.4)}c.textAlign='start'},
+ kids(c,t,ch,p){const s=S();bg(c,hs(ch.hue,85,68),hs(ch.hue+20,90,86));
+  c.fillStyle='#fff3a6';c.beginPath();c.arc(W*.82,H*.2,s*.07,0,7);c.fill();
+  c.fillStyle=hs(110,55,50);c.beginPath();c.ellipse(W*.25,H*1.05,W*.5,H*.35,0,0,7);c.fill();c.fillStyle=hs(125,50,42);c.beginPath();c.ellipse(W*.8,H*1.1,W*.55,H*.38,0,0,7);c.fill();
+  const cols=[ch.hue+150,ch.hue+210,48,330];cols.forEach((h,i)=>{const x=W*(.2+i*.2),b=Math.abs(Math.sin(t*2.2+i*.8)),y=H*.74-b*H*.2,r=s*.06;
+   c.fillStyle='rgba(0,0,0,.15)';c.beginPath();c.ellipse(x,H*.8,r*(1-b*.4),r*.2,0,0,7);c.fill();
+   c.fillStyle=hs(h,75,58);c.beginPath();c.ellipse(x,y,r*(1+(1-b)*.08),r*(1-(1-b)*.08),0,0,7);c.fill();
+   [-1,1].forEach(d=>{c.fillStyle='#fff';c.beginPath();c.arc(x+d*r*.35,y-r*.15,r*.22,0,7);c.fill();c.fillStyle='#1b1b1b';c.beginPath();c.arc(x+d*r*.35+r*.05,y-r*.12,r*.1,0,7);c.fill()});
+   c.strokeStyle='#1b1b1b';c.lineWidth=2;c.beginPath();c.arc(x,y+r*.2,r*.25,.2,Math.PI-.2);c.stroke()})},
+ music(c,t,ch,p){const s=S();bg(c,hs(ch.hue,60,9),hs(ch.hue,50,3));
+  for(let i=0;i<3;i++){const ox=W*(.25+i*.25),a=Math.sin(t*.6+i*2)*.45,len=H*1.1,g=c.createLinearGradient(ox,0,ox,len);g.addColorStop(0,hs(ch.hue+i*40,90,70,.45));g.addColorStop(1,hs(ch.hue+i*40,90,70,0));
+   c.fillStyle=g;c.beginPath();c.moveTo(ox,0);c.lineTo(ox+Math.sin(a-.18)*len,Math.cos(a-.18)*len);c.lineTo(ox+Math.sin(a+.18)*len,Math.cos(a+.18)*len);c.fill()}
+  const n=40,bw=W/n;for(let i=0;i<n;i++){const h=H*(.06+.34*Math.abs(Math.sin(t*3+i*.45)*Math.sin(t*1.3+i*.17)));c.fillStyle=hs(ch.hue+i*3,80,60);c.fillRect(i*bw+1,H*.66-h,bw-2,h)}
+  lower3(c,ch,p.title,'Now playing: Northern Lights by The Paper Kites Club')},
+ docs(c,t,ch,p){const s=S();bg(c,hs(ch.hue+100,45,52),hs(ch.hue+150,65,80),0,H*.7);
+  c.fillStyle=hs(40,95,85,.9);c.beginPath();c.arc(W*.3,H*.32,s*.06,0,7);c.fill();
+  for(let l=0;l<4;l++){const base=H*(.48+l*.13),sp=W*.004*(l+1)*(1+l);c.fillStyle=hs(ch.hue,35-l*3,46-l*10);c.beginPath();c.moveTo(0,H);
+   for(let x=0;x<=W+10;x+=W/60){const q=x+t*sp;c.lineTo(x,base-H*.07*(Math.sin(q*.008/(l*.5+1)+l)+.5*Math.sin(q*.021+l*2)))}c.lineTo(W,H);c.fill()}
+  c.strokeStyle='#1c1c1c';c.lineWidth=1.6;for(let i=0;i<4;i++){const x=(t*W*.03+i*W*.07)%(W+80)-40,y=H*(.2+.05*Math.sin(i*2+t*.4)),w=s*.012*(1+Math.sin(t*5+i)*.3);c.beginPath();c.moveTo(x-w,y-w*.6);c.lineTo(x,y);c.lineTo(x+w,y-w*.6);c.stroke()}},
+ local(c,t,ch,p){const s=S();bg(c,hs(ch.hue,45,50),hs(ch.hue+20,45,78),0,H*.75);
+  const r=rng(ch.n*13);let x=0;while(x<W){const bw=W*(.04+r()*.07),bh=H*(.12+r()*.28);c.fillStyle=hs(ch.hue,20,26+r()*10);c.fillRect(x,H*.75-bh,bw,bh);x+=bw+2}
+  c.fillStyle=hs(ch.hue,25,16);c.fillRect(0,H*.75,W,H*.25);
+  const f=Math.max(13,s*.026),bx=W*.05,by=H*.1,bw=Math.min(W*.9,f*22);c.fillStyle='rgba(10,14,22,.82)';c.fillRect(bx,by,bw,f*8.4);
+  c.fillStyle=hs(ch.hue,75,60);c.font=`800 ${f*1.05}px Manrope,sans-serif`;c.textBaseline='middle';c.fillText('This week around town',bx+f,by+f*1.3,bw-2*f);
+  c.font=`600 ${f*.85}px Manrope,sans-serif`;c.fillStyle='#fff';const o=Math.floor(t/5);for(let i=0;i<4;i++)c.fillText(EVENTS[(o+i)%EVENTS.length],bx+f,by+f*(3+i*1.5),bw-2*f);
+  lower3(c,ch,p.title,'Live from City Hall chambers')}
+};
+
+const nv=$('#noise'),nx=nv.getContext('2d'),img=nx.createImageData(160,90);
+function noise(){const d=img.data;for(let i=0;i<d.length;i+=4){const v=Math.random()*255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}nx.putImageData(img,0,0)}
+const pv=$('#pv'),px=pv.getContext('2d');
+let zapUntil=0;
+function frame(ts){
+ const t=ts/1000,now=performance.now();
+ if(now<zapUntil)noise();
+ else if(W&&H){const ch=CH[cur];cx.save();D[ch.kind](cx,t,ch,nowP(ch));cx.restore();if(nv.classList.contains('on')){nv.classList.remove('on');$('#tuning').classList.add('hide')}}
+ if(guideOpen&&W)px.drawImage(now<zapUntil?nv:cv,0,0,pv.width,pv.height);
+ requestAnimationFrame(frame);
+}
+
+/* ---------- UI state ---------- */
+let listOpen=false,guideOpen=false,srcOpen=false,swOpen=false,swf=0,infoTimer=0,listGroup='All',lfocus=0,lcol='c',gi=0,gws=0,gp=0;
+const vis=(el,on)=>el.classList.toggle('hide',!on);
+function toast(m){const e=$('#toast');e.textContent=m;vis(e,true);clearTimeout(toast.t);toast.t=setTimeout(()=>vis(e,false),2200)}
+function renderInfo(){
+ const ch=CH[cur],p=nowP(ch),nx2=progAt(ch,p.e+1);
+ $('#iNum').textContent=ch.n;const l=$('#iLogo');l.textContent=ch.short;l.style.cssText=logo(ch);
+ $('#iName').innerHTML=esc(ch.name)+' <span style="color:var(--dim);font-weight:600">'+esc(ch.group)+'</span>'+(favs.has(cur)?' <span class="star">★</span>':'');
+ $('#iTitle').textContent=p.title;$('#iTime').textContent=`${fmt(p.s)} – ${fmt(p.e)}   ·   ${dur(p.e-Date.now())} left`;
+ $('#iBar').style.width=pct(p)+'%';$('#iNext').innerHTML=`Next  <b>${esc(nx2.title)}</b>  at ${fmt(nx2.s)}`;
+ $('#iClock').textContent=fmt(Date.now());$('#iPL').textContent=P.name;$('#bug').textContent=ch.short;$('#bFav').classList.toggle('on',favs.has(cur));
+}
+function showInfo(ms=4500){if(listOpen||guideOpen||srcOpen||swOpen)return;renderInfo();vis($('#info'),true);vis($('#top'),true);vis($('#bug'),false);clearTimeout(infoTimer);infoTimer=setTimeout(hideInfo,ms)}
+function hideInfo(){clearTimeout(infoTimer);vis($('#info'),false);vis($('#top'),false);vis($('#bug'),true)}
+const infoOn=()=>!$('#info').classList.contains('hide');
+
+function tune(i,quiet){
+ if(i===cur){if(!quiet)showInfo();return}
+ prev=cur;cur=i;recent=[i,...recent.filter(x=>x!==i)].slice(0,10);save();
+ zapUntil=performance.now()+(matchMedia('(prefers-reduced-motion: reduce)').matches?120:340);nv.classList.add('on');
+ const tu=$('#tuning');tu.textContent=CH[i].n+'  '+CH[i].name;vis(tu,true);
+ renderInfo();if(!quiet)showInfo();if(listOpen)renderList();if(guideOpen)renderGuide();
+}
+const zap=d=>{let i=cur;for(let n=0;n<CH.length;n++){i=(i+d+CH.length)%CH.length;if(!hidden.has(CH[i].group))return tune(i)}};
+function toggleGenre(g){
+ if(!isGenre(g))return;
+ if(!hidden.has(g)&&GENRES().filter(x=>!hidden.has(x)).length<=1)return toast('Keep at least one genre visible');
+ hidden.has(g)?hidden.delete(g):hidden.add(g);save();
+ const n=CH.filter(c=>c.group===g).length;
+ toast(hidden.has(g)?`${g} hidden: ${n} channel${n>1?'s':''} skipped while surfing`:`${g} is back in the lineup`);
+ if(guideOpen&&hidden.has(CH[gi].group)){gi=(shown()[0]||CH[cur]).i;renderGuide()}else if(guideOpen)renderGuide();
+ if(listOpen)renderList();if(srcOpen)renderGenres();
+}
+function recall(){if(prev===null)return toast('No previous channel yet');tune(prev)}
+function toggleFav(i){favs.has(i)?favs.delete(i):favs.add(i);save();toast(favs.has(i)?CH[i].name+' added to Favorites':CH[i].name+' removed from Favorites');renderInfo();if(listOpen)renderList()}
+
+/* ---------- playlist switching ---------- */
+function switchPL(id){
+ if(id===P.id)return toast('Already watching '+P.name);
+ save();load(id);save();
+ zapUntil=performance.now()+420;nv.classList.add('on');const tu=$('#tuning');tu.textContent=P.name;vis(tu,true);
+ listGroup='All';
+ if(listOpen){lfocus=Math.max(0,CH.findIndex(c=>c.i===cur));renderList()}
+ if(guideOpen){gi=cur;renderGuide()}
+ renderInfo();showInfo();toast(`${P.name}: ${CH.length} channels`);
+}
+const cyclePL=d=>switchPL(PL[(PL.indexOf(P)+d+PL.length)%PL.length].id);
+function renderSw(){$('#swl').innerHTML=PL.map((p,k)=>`<button class="sw${p===P?' act':''}${k===swf?' foc':''}" data-k="${k}"><span class="logo">${k+1}</span><span><b>${esc(p.name)}</b><span class="meta">${p.ch.length} channels${p.epg?', with guide':''}</span></span>${p===P?'<span class="chk">Playing</span>':''}</button>`).join('');
+ const f=$('#swl .foc');if(f)f.scrollIntoView({block:'nearest'})}
+function openSw(){hideInfo();vis($('#hint'),false);swOpen=true;swf=PL.indexOf(P);renderSw();vis($('#sw'),true)}
+function closeSw(){swOpen=false;vis($('#sw'),false)}
+function pickSw(k){closeSw();switchPL(PL[k].id)}
+function swKey(e){const k=e.key;
+ if(k==='Escape'||k==='p'||k==='P'||k==='Backspace')closeSw();
+ else if(k==='ArrowDown')swf=Math.min(PL.length-1,swf+1);else if(k==='ArrowUp')swf=Math.max(0,swf-1);
+ else if(k==='Enter'){e.preventDefault();return pickSw(swf)}
+ else if(/^[1-9]$/.test(k)&&PL[k-1]){e.preventDefault();return pickSw(k-1)}else return;
+ e.preventDefault();if(swOpen)renderSw()}
+$('#swl').addEventListener('click',e=>{const b=e.target.closest('.sw');if(b)pickSw(+b.dataset.k)});
+$('#sw').addEventListener('click',e=>{if(e.target.id==='sw')closeSw()});
+$('#swManage').onclick=()=>{closeSw();openSrc()};
+
+let numBuf='',numT=0;
+function digit(d){numBuf=(numBuf+d).slice(-3);const b=$('#numbox');b.textContent=numBuf.padEnd(2,'–');vis(b,true);clearTimeout(numT);
+ numT=setTimeout(()=>{const n=+numBuf;numBuf='';vis(b,false);const ch=CH.find(c=>c.n===n);ch?(tune(ch.i),hidden.has(ch.group)&&toast(ch.group+' is hidden. Unhide it in the channel list (H).')):toast('No channel '+n)},numBuf.length>=2?600:1300)}
+
+/* ---------- channel list ---------- */
+function filtered(){if(listGroup==='All')return shown();if(listGroup==='Favorites')return CH.filter(c=>favs.has(c.i));if(listGroup==='Recent')return recent.map(i=>CH[i]).filter(c=>!hidden.has(c.group));return CH.filter(c=>c.group===listGroup)}
+const count=g=>{const o=listGroup;listGroup=g;const n=filtered().length;listGroup=o;return n};
+const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF='<svg viewBox="0 0 24 24"><path d="M17.9 17.9A10.4 10.4 0 0112 19c-6.4 0-10-7-10-7a18 18 0 015.1-5.9M9.9 5.2A9 9 0 0112 5c6.4 0 10 7 10 7a18 18 0 01-2.2 3.2M3 3l18 18"/></svg>';
+function renderList(){
+ const gf=GROUPS.indexOf(listGroup);
+ $('#groups').innerHTML=`<div class="g plg" data-sw="1" title="Switch playlist (P)"><span>${esc(P.name)}</span><em>⇄</em></div><h3>Lists</h3>`+GROUPS.map((g,i)=>{const gen=isGenre(g),off=hidden.has(g);
+  return (g===GROUPS.find(isGenre)?`<h3>Genres</h3>`:'')+`<div class="g${g===listGroup?' sel':''}${lcol==='g'&&i===gf?' foc':''}${off?' off':''}" data-g="${esc(g)}"><span class="gn">${esc(g)}</span><em>${count(g)}</em>${gen?`<button class="eye" data-hide="${esc(g)}" aria-label="${off?'Show':'Hide'} ${esc(g)}" title="${off?'Show':'Hide'} genre (H)">${off?EYE_OFF:EYE}</button>`:''}</div>`}).join('')+(hidden.size?`<div class="gh">${hidden.size} hidden. Press H on a genre to bring it back.</div>`:'');
+ const L=filtered();lfocus=Math.max(0,Math.min(lfocus,L.length-1));
+ const note=hidden.has(listGroup)?`<div class="note">${esc(listGroup)} is hidden from surfing and the guide. Press H to show it again.</div>`:'';
+ $('#chs').innerHTML=note+(L.length?L.map((c,k)=>{const p=nowP(c);return `<div class="c${c.i===cur?' cur':''}${lcol==='c'&&k===lfocus?' foc':''}" data-i="${c.i}"><span class="n">${c.n}</span><span class="logo" style="${logo(c)}">${esc(c.short)}</span><div><div class="t">${esc(c.name)}${favs.has(c.i)?'<span class="star">★</span>':''}</div><div class="p">${esc(p.title)}</div><div class="bar"><i style="width:${pct(p)}%"></i></div></div></div>`}).join('')
+  :`<div class="empty">${listGroup==='Favorites'?'No favorites yet. Press F on any channel to add it here.':'Nothing here yet. Channels you watch will appear in Recent.'}</div>`);
+ const fc=L[lfocus]||CH[cur],p=nowP(fc),up=progs(fc).filter(x=>x.s>=p.e).slice(0,4);
+ $('#det').innerHTML=`<h3>${esc(fc.n+'  '+fc.name)}</h3><div class="meta">${fmt(p.s)} – ${fmt(p.e)}</div><h2>${esc(p.title)}</h2><div class="bar"><i style="width:${pct(p)}%"></i></div><p>${esc(p.desc)}</p><h3 style="margin:0 0 8px">Up next</h3><div class="up">${up.map(x=>`<span>${fmt(x.s)}</span><div>${esc(x.title)}</div>`).join('')}</div>`;
+ const f=$('#chs .foc');if(f)f.scrollIntoView({block:'nearest'});const g=$('#groups .foc');if(g)g.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function openList(){hideInfo();vis($('#hint'),false);listOpen=true;lcol='c';const L=filtered();lfocus=Math.max(0,L.findIndex(c=>c.i===cur));renderList();$('#list').classList.add('open')}
+function closeList(){listOpen=false;$('#list').classList.remove('open');vis($('#bug'),true)}
+function setGroup(g){listGroup=g;lfocus=0;const k=filtered().findIndex(c=>c.i===cur);if(k>=0)lfocus=k}
+function listKey(e){
+ const k=e.key,L=filtered();
+ if(k==='Escape'||k==='Backspace'){closeList()}
+ else if(lcol==='g'){const gf=GROUPS.indexOf(listGroup);
+  if(k==='ArrowDown')setGroup(GROUPS[Math.min(GROUPS.length-1,gf+1)]);else if(k==='ArrowUp')setGroup(GROUPS[Math.max(0,gf-1)]);
+  else if(k==='ArrowRight'||k==='Enter')lcol='c';else if(k==='ArrowLeft')closeList();
+  else if(k==='h'||k==='H'){if(!isGenre(listGroup))return e.preventDefault(),toast('Pick a genre to hide');toggleGenre(listGroup)}else return;}
+ else{if(k==='ArrowDown')lfocus=Math.min(L.length-1,lfocus+1);else if(k==='ArrowUp')lfocus=Math.max(0,lfocus-1);
+  else if(k==='PageDown')lfocus=Math.min(L.length-1,lfocus+8);else if(k==='PageUp')lfocus=Math.max(0,lfocus-8);
+  else if(k==='ArrowLeft')lcol='g';else if(k==='ArrowRight'){closeList()}
+  else if(k==='Enter'&&L[lfocus]){L[lfocus].i===cur?(closeList(),showInfo()):tune(L[lfocus].i,true)}
+  else if((k==='f'||k==='F')&&L[lfocus])toggleFav(L[lfocus].i);else if((k==='h'||k==='H')&&(L[lfocus]||isGenre(listGroup)))toggleGenre(isGenre(listGroup)?listGroup:L[lfocus].group);else if(k==='p'||k==='P')openSw();else if(k==='['||k===']')cyclePL(k===']'?1:-1);else if(k==='g'||k==='G'){closeList();openGuide()}else return;}
+ e.preventDefault();if(listOpen)renderList();
+}
+$('#groups').addEventListener('click',e=>{const h=e.target.closest('[data-hide]');if(h){e.stopPropagation();return toggleGenre(h.dataset.hide)}const g=e.target.closest('.g');if(!g)return;if(g.dataset.sw)return openSw();setGroup(g.dataset.g);lcol='c';renderList()});
+$('#chs').addEventListener('click',e=>{const c=e.target.closest('.c');if(!c)return;const i=+c.dataset.i;lcol='c';lfocus=filtered().findIndex(x=>x.i===i);i===cur?(closeList(),showInfo()):tune(i,true);renderList()});
+
+/* ---------- guide ---------- */
+const SPAN=180*MIN,HALF=30*MIN;
+function selProg(){return progAt(CH[gi],gp)}
+function renderGuide(){
+ const we=gws+SPAN,now=Date.now();
+ $('#gday').textContent=new Date(gws).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'});
+ $('#slots').innerHTML=Array.from({length:6},(_,k)=>`<span>${fmt(gws+k*HALF)}</span>`).join('');
+ const sp=selProg(),nl=now>=gws&&now<we?`<i class="nl" style="left:${(now-gws)/SPAN*100}%"></i>`:'';
+ $('#gbody').innerHTML=shown().map(c=>{const ps=progs(c).filter(p=>p.e>gws&&p.s<we);
+  return `<div class="row${c.i===gi?' foc':''}${c.i===cur?' cur':''}" data-i="${c.i}"><div class="rc"><span class="n">${c.n}</span><span class="logo" style="${logo(c)}">${esc(c.short)}</span><span class="t">${esc(c.name)}</span></div><div class="tl">${ps.map(p=>{const a=Math.max(p.s,gws),b=Math.min(p.e,we);
+   return `<div class="pg${p.s<=now&&p.e>now?' now':''}${c.i===gi&&p===sp?' sel':''}${reminders.has(c.n+'-'+p.s)?' rem':''}" data-s="${p.s}" style="left:${(a-gws)/SPAN*100}%;width:${(b-a)/SPAN*100}%"><b>${p.s<gws?'‹ ':''}${esc(p.title)}</b><span>${fmt(p.s)}</span></div>`}).join('')}${nl}</div></div>`}).join('');
+ const c=CH[gi],on=sp.s<=now&&sp.e>now,past=sp.e<=now,rem=reminders.has(c.n+'-'+sp.s);
+ const when=on?`On now, ${dur(sp.e-now)} left`:past?'Aired earlier, available on catch-up':`Starts in ${dur(sp.s-now)}`;
+ $('#gdet').innerHTML=`<div class="chname">${esc(c.n+'  '+c.name)}</div><h2>${esc(sp.title)}</h2><div class="meta">${fmt(sp.s)} – ${fmt(sp.e)}   ·   ${when}</div><p>${esc(sp.desc)}</p><div class="gact"><button class="btn pri" id="gGo">${on?'Watch now':past?'Play from start':rem?'Remove reminder':'Remind me'}</button><button class="btn" id="gClose">Close guide</button></div>`;
+ $('#pvcap').textContent='Watching '+CH[cur].n+'  '+CH[cur].name+', '+P.name;
+ const f=$('#gbody .row.foc');if(f)f.scrollIntoView({block:'nearest'});
+}
+function guideAct(){const c=CH[gi],p=selProg(),now=Date.now();
+ if(p.s<=now&&p.e>now){closeGuide();tune(gi);showInfo()}
+ else if(p.e<=now){closeGuide();tune(gi);toast('Catch-up: playing '+p.title+' from the start')}
+ else{const k=c.n+'-'+p.s;reminders.has(k)?(reminders.delete(k),toast('Reminder removed')):(reminders.add(k),toast('Reminder set for '+fmt(p.s)+', '+c.name));renderGuide()}}
+const grow=d=>{const R=shown(),k=R.findIndex(c=>c.i===gi);gi=R[Math.max(0,Math.min(R.length-1,(k<0?0:k)+d))].i};
+function openGuide(){hideInfo();closeList();vis($('#hint'),false);guideOpen=true;gi=hidden.has(CH[cur].group)?shown()[0].i:cur;gp=Date.now();gws=Math.floor(gp/HALF)*HALF;renderGuide();vis($('#guide'),true)}
+function closeGuide(){guideOpen=false;vis($('#guide'),false)}
+function guideKey(e){const k=e.key;let p=selProg();
+ if(k==='Escape'||k==='Backspace'||k==='g'||k==='G')closeGuide();
+ else if(k==='ArrowDown')grow(1);else if(k==='ArrowUp')grow(-1);
+ else if(k==='PageDown')grow(6);else if(k==='PageUp')grow(-6);
+ else if(k==='ArrowRight')gp=Math.max(p.e,gws)+1;else if(k==='ArrowLeft')gp=Math.max(p.s-1,day0.getTime()-11*60*MIN);
+ else if(k==='Enter')return e.preventDefault(),guideAct();
+ else if(k==='p'||k==='P')return e.preventDefault(),openSw();
+ else if(k==='['||k===']')return e.preventDefault(),cyclePL(k===']'?1:-1);else return;
+ e.preventDefault();if(!guideOpen)return;
+ if(k==='ArrowUp'||k==='ArrowDown'||k==='PageUp'||k==='PageDown'){p=selProg();}
+ while(gp<gws)gws-=HALF;while(gp>=gws+SPAN-HALF/2)gws+=HALF;renderGuide()}
+$('#gbody').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;const i=+r.dataset.i,pg=e.target.closest('.pg');
+ if(pg){const s=+pg.dataset.s,same=i===gi&&selProg().s===s;gi=i;gp=s+1;same?guideAct():renderGuide()}else{closeGuide();tune(i)}});
+$('#gdet').addEventListener('click',e=>{if(e.target.id==='gGo')guideAct();if(e.target.id==='gClose')closeGuide()});
+
+/* ---------- playlists ---------- */
+function renderPL(){$('#pls').innerHTML=PL.map((p,i)=>`<div class="pl"><span class="logo">${i+1}</span><div><b>${esc(p.name)}${p===P?' <span style="color:var(--acc2);font-size:13px">Playing</span>':''}</b><span>${esc(p.url)}</span><br><span>${p.ch.length} channels${p.epg?', with guide':''}${p.u?'. Prototype shows sample channels for added links.':''}</span></div>${p===P?'':`<div style="display:flex;gap:4px"><button class="btn" data-use="${i}">Switch</button>${PL.length>1?`<button class="x" data-del="${i}" aria-label="Remove ${esc(p.name)}">×</button>`:''}</div>`}</div>`).join('')}
+$('#pls').addEventListener('click',e=>{const d=e.target.closest('[data-del]'),u=e.target.closest('[data-use]');
+ if(d){const p=PL.splice(+d.dataset.del,1)[0];toast(p.name+' removed');renderPL()}
+ if(u){const p=PL[+u.dataset.use];closeSrc();switchPL(p.id)}});
+$('#addf').addEventListener('submit',e=>{e.preventDefault();const n=$('#fName').value.trim(),u=$('#fUrl').value.trim(),g=$('#fEpg').value.trim(),er=$('#fErr');
+ if(!/^https?:\/\/\S+$/i.test(u))return er.textContent='Enter a playlist link that starts with http:// or https://';
+ if(g&&!/^https?:\/\/\S+$/i.test(g))return er.textContent='The guide link should also start with http:// or https://';
+ er.textContent='';PL.push({id:'u'+Date.now(),u:1,name:n||'Playlist '+(PL.length+1),url:u,epg:g,ch:mk(HOME.filter((_,k)=>k%3===0))});e.target.reset();renderPL();toast('Playlist added. Press P to switch to it.')});
+function renderGenres(){$('#gpl').textContent=P.name;$('#gchips').innerHTML=GENRES().map(g=>{const off=hidden.has(g),n=CH.filter(c=>c.group===g).length;return `<button class="chip${off?' off':''}" data-g="${esc(g)}" aria-pressed="${!off}">${off?EYE_OFF.replace('<svg','<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"'):''}${esc(g)} <span class="meta">${n}</span></button>`}).join('')}
+$('#gchips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c)toggleGenre(c.dataset.g)});
+function openSrc(){hideInfo();closeList();closeGuide();closeSw();srcOpen=true;renderPL();renderGenres();vis($('#src'),true)}
+function closeSrc(){srcOpen=false;vis($('#src'),false)}
+$('#srcX').onclick=closeSrc;$('#src').addEventListener('click',e=>{if(e.target.id==='src')closeSrc()});
+
+/* ---------- input ---------- */
+const stop=f=>e=>{e.stopPropagation();f()};
+$('#bList').onclick=stop(openList);$('#bGuide').onclick=stop(openGuide);$('#bUp').onclick=stop(()=>zap(1));$('#bDown').onclick=stop(()=>zap(-1));
+$('#bBack').onclick=stop(recall);$('#bPL').onclick=stop(openSw);$('#bFav').onclick=stop(()=>toggleFav(cur));$('#bSrc').onclick=stop(openSrc);
+document.addEventListener('keydown',e=>{
+ const k=e.key;
+ if(srcOpen){if(k==='Escape')closeSrc();return}
+ if(e.target.matches&&e.target.matches('input'))return;
+ vis($('#hint'),false);
+ if(swOpen)return swKey(e);
+ if(guideOpen)return guideKey(e);
+ if(listOpen)return listKey(e);
+ if(/^[0-9]$/.test(k))return digit(k);
+ switch(k){
+  case 'ArrowUp':case 'PageUp':case '+':zap(1);break;
+  case 'ArrowDown':case 'PageDown':case '-':zap(-1);break;
+  case 'ArrowLeft':case 'l':case 'L':openList();break;
+  case 'g':case 'G':openGuide();break;
+  case 'Enter':case ' ':infoOn()?hideInfo():showInfo(8000);break;
+  case 'Backspace':case 'r':case 'R':recall();break;
+  case 'f':case 'F':toggleFav(cur);break;
+  case 'p':case 'P':openSw();break;
+  case '[':cyclePL(-1);break;
+  case ']':cyclePL(1);break;
+  case '?':case 'h':case 'H':vis($('#hint'),true);break;
+  case 'Escape':hideInfo();break;
+  default:return}
+ e.preventDefault();
+});
+const tv=$('#tv');let wheelT=0,tx=0,ty=0,touched=0,idleT=0;
+tv.addEventListener('wheel',e=>{if(listOpen||guideOpen||srcOpen||swOpen)return;e.preventDefault();const n=Date.now();if(n-wheelT<280)return;wheelT=n;zap(e.deltaY>0?1:-1)},{passive:false});
+tv.addEventListener('click',e=>{if(Date.now()-touched<500)return;if(e.target!==cv&&e.target!==tv&&e.target.id!=='info'&&!e.target.closest('#info'))return;vis($('#hint'),false);if(listOpen)return closeList();infoOn()?hideInfo():showInfo(6000)});
+tv.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY},{passive:true});
+tv.addEventListener('touchend',e=>{if(guideOpen||srcOpen||swOpen)return;const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;
+ if(Math.abs(dy)>50&&Math.abs(dy)>Math.abs(dx)&&!listOpen){touched=Date.now();zap(dy<0?1:-1)}
+ else if(dx>60&&!listOpen){touched=Date.now();openList()}else if(dx<-60&&listOpen){touched=Date.now();closeList()}},{passive:true});
+tv.addEventListener('mousemove',()=>{tv.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>tv.classList.add('idle'),3000);if(!listOpen&&!guideOpen&&!srcOpen&&!infoOn()){vis($('#top'),true);vis($('#bug'),false);clearTimeout(infoTimer);infoTimer=setTimeout(hideInfo,3000)}});
+
+setInterval(()=>{if(infoOn())renderInfo()},1000);
+setInterval(()=>{if(listOpen)renderList()},30000);
+load(st.pl);fit();renderInfo();showInfo(6000);vis($('#hint'),true);setTimeout(()=>vis($('#hint'),false),9000);
+requestAnimationFrame(frame);
+}
+</script>
+</body></html>
