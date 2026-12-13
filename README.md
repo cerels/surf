@@ -5,6 +5,23 @@ On first launch it loads the free public channels from [iptv-org](https://github
 
 Kotlin, Jetpack Compose for TV (`androidx.tv:tv-material`), Hilt, Room, DataStore, Media3 ExoPlayer, Coil, Detekt with the Compose rules.
 
+## Screenshots
+
+Captured on a Google TV Streamer with live channels playing.
+
+![Watching, with the info bar showing what's on now and next](docs/screenshots/watching.jpg)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/channel-list.jpg" alt="Channel list with categories and programme details"><br><sub>Channel list: categories on the left, what's on to the right</sub></td>
+    <td width="50%"><img src="docs/screenshots/tv-guide.jpg" alt="TV guide"><br><sub>TV guide: OK to watch now or set a reminder</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/quick-menu.jpg" alt="Quick menu"><br><sub>Quick menu, one press of ▶ away</sub></td>
+    <td width="50%"><img src="docs/screenshots/playlist-switcher.jpg" alt="Playlist switcher"><br><sub>Switch playlists with the yellow key or ⏮ ⏭</sub></td>
+  </tr>
+</table>
+
 ## Build and check
 
 ```bash
