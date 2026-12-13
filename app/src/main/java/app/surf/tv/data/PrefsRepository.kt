@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.surf.tv.player.TrackPreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -93,6 +94,20 @@ class PrefsRepository @Inject constructor(@ApplicationContext context: Context) 
         store.edit { it[lastKey(playlistId)] = channelKey }
     }
 
+    /** Audio language and subtitles last picked, for every playlist alike. */
+    suspend fun trackPreferences(): TrackPreferences {
+        val prefs = store.data.first()
+        return TrackPreferences(prefs[AUDIO_LANGUAGE], TrackPreferences.decode(prefs[SUBTITLES]))
+    }
+
+    suspend fun setAudioLanguage(language: String) {
+        store.edit { it[AUDIO_LANGUAGE] = language }
+    }
+
+    suspend fun setSubtitles(subtitles: TrackPreferences.Subtitles) {
+        store.edit { it[SUBTITLES] = TrackPreferences.encode(subtitles) }
+    }
+
     suspend fun forget(playlistId: Long) {
         store.edit { prefs ->
             prefs.remove(favoritesKey(playlistId))
@@ -106,6 +121,8 @@ class PrefsRepository @Inject constructor(@ApplicationContext context: Context) 
     private companion object {
         val ACTIVE = longPreferencesKey("active_playlist")
         val SEEDED = booleanPreferencesKey("seeded_defaults")
+        val AUDIO_LANGUAGE = stringPreferencesKey("audio_language")
+        val SUBTITLES = stringPreferencesKey("subtitles")
         const val SEPARATOR = "\u0001"
         const val MAX_RECENTS = 20
         fun favoritesKey(id: Long) = stringSetPreferencesKey("fav_$id")

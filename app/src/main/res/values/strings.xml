@@ -42,6 +42,8 @@
     <string name="msg_playlist_removed">Playlist removed</string>
     <string name="msg_only_categories_hide">Only playlist categories can be hidden</string>
     <string name="msg_already_aired">That programme has already aired</string>
+    <string name="msg_no_audio_choice">This channel has only one audio track</string>
+    <string name="msg_no_subtitles">This channel has no subtitles</string>
 
     <!-- Progress while loading -->
     <string name="busy_loading">Loading %1$s…</string>
@@ -115,7 +117,21 @@
     </plurals>
     <string name="menu_hide_offline">Hide offline channels</string>
     <string name="menu_playlists">Playlists and settings</string>
+    <string name="menu_audio">Audio: %1$s</string>
+    <string name="menu_subtitles">Subtitles: %1$s</string>
     <string name="menu_shortcuts">Shortcuts: OK channel list  ·  GUIDE  ·  number keys  ·  colour keys</string>
+
+    <!-- Audio and subtitle picker -->
+    <string name="subtitles_off">Off</string>
+    <string name="track_automatic">Automatic</string>
+    <string name="picker_audio_title">Audio</string>
+    <string name="picker_subtitles_title">Subtitles</string>
+    <string name="picker_hint">OK to choose  ·  BACK to return</string>
+    <string name="track_numbered">Track %1$d</string>
+    <string name="track_mono">Mono</string>
+    <string name="track_stereo">Stereo</string>
+    <string name="track_closed_captions">CC</string>
+    <string name="track_forced">Forced</string>
 
     <!-- Playlist switcher -->
     <string name="switcher_title">Switch playlist</string>

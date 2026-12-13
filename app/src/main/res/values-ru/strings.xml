@@ -45,6 +45,8 @@
     <string name="msg_playlist_removed">Плейлист удалён</string>
     <string name="msg_only_categories_hide">Скрывать можно только категории плейлиста</string>
     <string name="msg_already_aired">Эта передача уже прошла</string>
+    <string name="msg_no_audio_choice">У этого канала только одна звуковая дорожка</string>
+    <string name="msg_no_subtitles">У этого канала нет субтитров</string>
     <string name="busy_loading">Загрузка: %1$s…</string>
     <string name="busy_refreshing">Обновление…</string>
     <string name="busy_downloading_playlist">Загрузка плейлиста…</string>
@@ -110,7 +112,20 @@
     </plurals>
     <string name="menu_hide_offline">Скрыть недоступные каналы</string>
     <string name="menu_playlists">Плейлисты и настройки</string>
+    <string name="menu_audio">Звук: %1$s</string>
+    <string name="menu_subtitles">Субтитры: %1$s</string>
     <string name="menu_shortcuts">Быстрые клавиши: OK список каналов  ·  GUIDE  ·  цифры  ·  цветные кнопки</string>
+
+    <string name="subtitles_off">Выкл.</string>
+    <string name="track_automatic">Автоматически</string>
+    <string name="picker_audio_title">Звуковая дорожка</string>
+    <string name="picker_subtitles_title">Субтитры</string>
+    <string name="picker_hint">OK — выбрать  ·  BACK — назад</string>
+    <string name="track_numbered">Дорожка %1$d</string>
+    <string name="track_mono">Моно</string>
+    <string name="track_stereo">Стерео</string>
+    <string name="track_closed_captions">CC</string>
+    <string name="track_forced">Принудительные</string>
     <string name="switcher_title">Сменить плейлист</string>
     <plurals name="channel_count">
         <item quantity="one">%1$d канал</item>

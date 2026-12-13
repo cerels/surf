@@ -31,6 +31,9 @@ import app.surf.tv.ui.theme.SurfColors
 @Composable
 internal fun QuickMenu(state: TvUiState, cursor: Int, modifier: Modifier = Modifier) {
     val favorite = state.current?.key in state.favorites
+    val tracks = state.tracks
+    val audioLabels = rememberTrackLabels(tracks.audio)
+    val textLabels = rememberTrackLabels(tracks.text)
     Column(
         modifier.fillMaxHeight().width(380.dp).background(SurfColors.Panel).padding(28.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -42,10 +45,20 @@ internal fun QuickMenu(state: TvUiState, cursor: Int, modifier: Modifier = Modif
             maxLines = 1,
         )
         Text(state.active?.name.orEmpty(), color = SurfColors.Dim, modifier = Modifier.padding(bottom = 18.dp))
-        menuItems().forEachIndexed { index, item ->
+        menuItems(state).forEachIndexed { index, item ->
             val label = when (item) {
                 MenuItem.Channels -> stringResource(R.string.menu_channel_list)
                 MenuItem.Guide -> stringResource(R.string.menu_tv_guide)
+                MenuItem.Audio -> stringResource(
+                    R.string.menu_audio,
+                    audioLabels.getOrNull(tracks.audio.indexOfFirst { it.selected })?.title
+                        ?: stringResource(R.string.track_automatic),
+                )
+                MenuItem.Subtitles -> stringResource(
+                    R.string.menu_subtitles,
+                    textLabels.getOrNull(tracks.text.indexOfFirst { it.selected })?.title
+                        ?: stringResource(R.string.subtitles_off),
+                )
                 MenuItem.Switcher -> stringResource(R.string.menu_switch_playlist)
                 MenuItem.Favorite -> stringResource(
                     if (favorite) R.string.menu_remove_favorite else R.string.menu_add_favorite,

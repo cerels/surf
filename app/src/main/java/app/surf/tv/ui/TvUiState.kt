@@ -7,10 +7,12 @@ import app.surf.tv.data.model.PlaybackStatus
 import app.surf.tv.data.model.Playlist
 import app.surf.tv.data.model.Program
 import app.surf.tv.data.model.Reminder
+import app.surf.tv.player.MediaTracks
+import app.surf.tv.player.TrackOption
 import app.surf.tv.ui.list.ChannelGroup
 import app.surf.tv.ui.list.ChannelIndex
 
-enum class Overlay { None, ChannelList, Guide, Menu, Switcher }
+enum class Overlay { None, ChannelList, Guide, Menu, Switcher, Audio, Subtitles }
 
 enum class Screen { Player, Playlists }
 
@@ -39,6 +41,8 @@ data class TvUiState(
     /** Channels of the active playlist hidden by the last offline check. */
     val offlineCount: Int = 0,
     val checking: Boolean = false,
+    /** Audio and subtitle tracks of the channel playing now. */
+    val tracks: MediaTracks = MediaTracks.None,
 ) {
     val channels: List<Channel> get() = index.channels
 
@@ -67,8 +71,17 @@ interface PlaylistActions {
     fun deletePlaylist(playlistId: Long)
 }
 
+/** Picking the audio and subtitle tracks of the channel playing now. */
+interface TrackActions {
+    /** Switches the audio track of the channel playing now and remembers its language. */
+    fun selectAudio(option: TrackOption)
+
+    /** Shows [option] as subtitles, or turns them off when it is null; remembered for every channel. */
+    fun selectSubtitles(option: TrackOption?)
+}
+
 /** Everything the screens can ask for; implemented by [TvViewModel]. */
-interface TvActions : PlaylistActions {
+interface TvActions : PlaylistActions, TrackActions {
     fun zap(delta: Int)
     /** Tunes [channel]; [group] is the category it was picked from, which zapping then stays in. */
     fun tune(channel: Channel, group: ChannelGroup? = null)

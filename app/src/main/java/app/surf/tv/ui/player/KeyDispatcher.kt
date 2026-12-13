@@ -14,7 +14,10 @@ import app.surf.tv.ui.list.ChannelGroup
 import app.surf.tv.ui.list.ChannelListState
 import app.surf.tv.ui.list.channelsIn
 import app.surf.tv.ui.menu.MenuItem
+import app.surf.tv.ui.menu.TrackKind
 import app.surf.tv.ui.menu.menuItems
+import app.surf.tv.ui.menu.selectedRow
+import app.surf.tv.ui.menu.trackRows
 import app.surf.tv.ui.remote.RemoteKey
 import app.surf.tv.ui.remote.RemotePress
 
@@ -36,6 +39,10 @@ internal class OverlayStates {
     val guide = GuideState()
     val menu = CursorState()
     val switcher = CursorState()
+    val tracks = CursorState()
+
+    /** Whether the track picker was opened from the quick menu, which BACK then returns to. */
+    var tracksFromMenu = false
 }
 
 /** Routes one remote press to the player or whichever overlay is open. 100% remote: no touch paths. */
@@ -52,6 +59,8 @@ internal class KeyDispatcher(
             Overlay.Guide -> guide(press, state)
             Overlay.Menu -> menu(press, state)
             Overlay.Switcher -> switcher(press, state)
+            Overlay.Audio -> tracks(press, state, TrackKind.Audio)
+            Overlay.Subtitles -> tracks(press, state, TrackKind.Subtitles)
         }
     }
 
@@ -74,6 +83,20 @@ internal class KeyDispatcher(
     private fun openSwitcher(state: TvUiState) {
         ui.switcher.index = state.playlists.indexOfFirst { it.id == state.active?.id }.coerceAtLeast(0)
         actions.openOverlay(Overlay.Switcher)
+    }
+
+    private fun openTracks(state: TvUiState, kind: TrackKind, fromMenu: Boolean) {
+        val tracks = state.tracks
+        val available = if (kind == TrackKind.Audio) tracks.hasAudioChoice else tracks.hasSubtitles
+        if (!available) {
+            actions.showMessage(
+                if (kind == TrackKind.Audio) R.string.msg_no_audio_choice else R.string.msg_no_subtitles,
+            )
+            return
+        }
+        ui.tracks.index = selectedRow(tracks, kind)
+        ui.tracksFromMenu = fromMenu
+        actions.openOverlay(if (kind == TrackKind.Audio) Overlay.Audio else Overlay.Subtitles)
     }
 
     private fun player(press: RemotePress, state: TvUiState) {
@@ -108,6 +131,8 @@ internal class KeyDispatcher(
             RemoteKey.Yellow -> openSwitcher(state)
             RemoteKey.NextPlaylist -> actions.cyclePlaylist(1)
             RemoteKey.PreviousPlaylist -> actions.cyclePlaylist(-1)
+            RemoteKey.Audio -> openTracks(state, TrackKind.Audio, fromMenu = false)
+            RemoteKey.Captions -> openTracks(state, TrackKind.Subtitles, fromMenu = false)
             else -> Unit
         }
     }
@@ -204,12 +229,12 @@ internal class KeyDispatcher(
     }
 
     private fun menu(press: RemotePress, state: TvUiState) {
-        val items = menuItems()
+        val items = menuItems(state)
         when (press.key) {
             RemoteKey.Up -> ui.menu.move(-1, items.size)
             RemoteKey.Down -> ui.menu.move(1, items.size)
             RemoteKey.Back, RemoteKey.Left, RemoteKey.Menu -> actions.closeOverlay()
-            RemoteKey.Ok -> runMenu(items[ui.menu.index], state)
+            RemoteKey.Ok -> items.getOrNull(ui.menu.index)?.let { runMenu(it, state) }
             else -> Unit
         }
     }
@@ -219,6 +244,8 @@ internal class KeyDispatcher(
             MenuItem.Guide -> openGuide(state)
             MenuItem.Channels -> openList(state)
             MenuItem.Switcher -> openSwitcher(state)
+            MenuItem.Audio -> openTracks(state, TrackKind.Audio, fromMenu = true)
+            MenuItem.Subtitles -> openTracks(state, TrackKind.Subtitles, fromMenu = true)
             MenuItem.Favorite -> {
                 actions.closeOverlay()
                 state.current?.let(actions::toggleFavorite)
@@ -233,6 +260,29 @@ internal class KeyDispatcher(
                 actions.checkChannels()
             }
         }
+    }
+
+    private fun tracks(press: RemotePress, state: TvUiState, kind: TrackKind) {
+        val rows = trackRows(state.tracks, kind)
+        when (press.key) {
+            RemoteKey.Up -> ui.tracks.move(-1, rows.size)
+            RemoteKey.Down -> ui.tracks.move(1, rows.size)
+            RemoteKey.Back, RemoteKey.Left -> closeTracks()
+            RemoteKey.Menu -> actions.closeOverlay()
+            RemoteKey.Ok -> {
+                if (ui.tracks.index in rows.indices) {
+                    val option = rows[ui.tracks.index]
+                    if (kind == TrackKind.Audio) option?.let(actions::selectAudio) else actions.selectSubtitles(option)
+                }
+                actions.closeOverlay()
+            }
+            else -> Unit
+        }
+    }
+
+    /** Back to the quick menu, cursor where it was, when the picker was opened from there. */
+    private fun closeTracks() {
+        if (ui.tracksFromMenu) actions.openOverlay(Overlay.Menu) else actions.closeOverlay()
     }
 
     private fun switcher(press: RemotePress, state: TvUiState) {
