@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
+import app.surf.tv.R
 import app.surf.tv.data.model.Channel
 import app.surf.tv.data.model.Program
 import app.surf.tv.data.model.Reminder
@@ -39,6 +41,7 @@ import app.surf.tv.ui.components.formatMinutes
 import app.surf.tv.ui.components.formatTime
 import app.surf.tv.ui.components.keepVisible
 import app.surf.tv.ui.list.ChannelGroup
+import app.surf.tv.ui.list.label
 import app.surf.tv.ui.list.channelsIn
 import app.surf.tv.ui.theme.SurfColors
 import java.text.DateFormat
@@ -89,27 +92,28 @@ private fun GuideHeader(
 ) {
     Column(modifier.padding(start = 48.dp, end = 48.dp, top = 28.dp)) {
         Text(
-            listOfNotNull(channel?.let { "${it.number}  ${it.name}" }, group.label).joinToString("   ·   "),
+            listOfNotNull(channel?.let { "${it.number}  ${it.name}" }, group.label()).joinToString("   ·   "),
             color = SurfColors.AccentSoft,
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
         )
         Text(
-            program?.title ?: "No guide information",
+            program?.title ?: stringResource(R.string.no_guide),
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         val hint = when {
-            program == null -> "OK to watch this channel"
-            program.isLive(state.now) -> "On now, ${formatMinutes(program.end - state.now)} left. OK to watch"
+            program == null -> stringResource(R.string.guide_hint_watch)
+            program.isLive(state.now) ->
+                stringResource(R.string.guide_hint_live, formatMinutes(program.end - state.now))
             program.start > state.now -> {
                 val set = channel != null && Reminder.idOf(channel.key, program.start) in state.reminderIds
-                val action = if (set) "remove the reminder" else "set a reminder"
-                "Starts in ${formatMinutes(program.start - state.now)}. OK to $action"
+                val hint = if (set) R.string.guide_hint_remove_reminder else R.string.guide_hint_set_reminder
+                stringResource(hint, formatMinutes(program.start - state.now))
             }
-            else -> "Already aired"
+            else -> stringResource(R.string.guide_hint_aired)
         }
         Text(
             listOfNotNull(
@@ -198,7 +202,14 @@ private fun GuideRow(
         }
         Box(Modifier.width(timelineWidth).fillMaxHeight()) {
             if (programs.isEmpty()) {
-                Cell("No guide information", "", focusedRow, live = false, reminder = false, Modifier.fillMaxSize())
+                Cell(
+                    stringResource(R.string.no_guide),
+                    "",
+                    focusedRow,
+                    live = false,
+                    reminder = false,
+                    Modifier.fillMaxSize(),
+                )
             }
             programs.forEach { program ->
                 val left = x(program.start)

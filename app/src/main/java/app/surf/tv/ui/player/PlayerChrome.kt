@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -29,10 +30,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
+import app.surf.tv.R
 import app.surf.tv.data.model.Channel
 import app.surf.tv.data.model.PlaybackStatus
 import app.surf.tv.ui.TvUiState
 import app.surf.tv.ui.list.ChannelGroup
+import app.surf.tv.ui.list.groupLabel
+import app.surf.tv.ui.list.label
 import app.surf.tv.ui.components.ChannelLogo
 import app.surf.tv.ui.components.ProgressLine
 import app.surf.tv.ui.components.StaticNoise
@@ -65,9 +69,9 @@ internal fun PlaybackOverlay(state: TvUiState, modifier: Modifier = Modifier) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.background(SurfColors.Panel, RoundedCornerShape(16.dp)).padding(32.dp),
             ) {
-                Text("This channel isn't responding", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.playback_failed_title), fontSize = 26.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Keep surfing with ▲ ▼, or try again later. (${playback.reason})",
+                    stringResource(R.string.playback_failed_hint, playback.reason),
                     color = SurfColors.Dim,
                     modifier = Modifier.padding(top = 8.dp),
                 )
@@ -96,14 +100,18 @@ internal fun InfoBar(state: TvUiState, channel: Channel, modifier: Modifier = Mo
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(channel.name, color = SurfColors.AccentSoft, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(channel.group, color = SurfColors.Dim, maxLines = 1)
+                Text(groupLabel(channel.group), color = SurfColors.Dim, maxLines = 1)
                 if (state.surfGroup != ChannelGroup.All) {
-                    Text("▲▼ in ${state.surfGroup.label}", color = SurfColors.AccentSoft, maxLines = 1)
+                    Text(
+                        stringResource(R.string.info_surfing_in, state.surfGroup.label()),
+                        color = SurfColors.AccentSoft,
+                        maxLines = 1,
+                    )
                 }
                 if (channel.key in state.favorites) Text("★", color = SurfColors.Favorite)
             }
             Text(
-                now?.title ?: "No guide information",
+                now?.title ?: stringResource(R.string.no_guide),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -112,7 +120,7 @@ internal fun InfoBar(state: TvUiState, channel: Channel, modifier: Modifier = Mo
             if (now != null) {
                 Text(
                     "${formatTime(now.start)} – ${formatTime(now.end)}   ·   " +
-                        "${formatMinutes(now.end - state.now)} left",
+                        stringResource(R.string.info_time_left, formatMinutes(now.end - state.now)),
                     color = SurfColors.Dim,
                     fontSize = 14.sp,
                 )
@@ -120,7 +128,7 @@ internal fun InfoBar(state: TvUiState, channel: Channel, modifier: Modifier = Mo
             }
             if (next != null) {
                 Text(
-                    "Next  ${next.title}  at ${formatTime(next.start)}",
+                    stringResource(R.string.info_next, next.title, formatTime(next.start)),
                     color = SurfColors.Dim,
                     fontSize = 14.sp,
                     maxLines = 1,
@@ -185,10 +193,18 @@ internal fun Notices(state: TvUiState, modifier: Modifier = Modifier) {
                         .border(1.dp, SurfColors.Accent, RoundedCornerShape(14.dp))
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                 ) {
-                    Text("Starting now: ", color = SurfColors.AccentSoft, fontWeight = FontWeight.Bold)
-                    Text("${alert.title} on ${alert.channelName}", fontWeight = FontWeight.Bold)
+                    Text(
+                        stringResource(R.string.alert_starting_now),
+                        color = SurfColors.AccentSoft,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        stringResource(R.string.alert_title_on_channel, alert.title, alert.channelName),
+                        fontWeight = FontWeight.Bold,
+                    )
                     Spacer(Modifier.width(16.dp))
-                    Text("Press OK to watch", color = SurfColors.Dim)
+                    Text(stringResource(R.string.alert_press_ok), color = SurfColors.Dim)
                 }
                 Spacer(Modifier.height(12.dp))
             }

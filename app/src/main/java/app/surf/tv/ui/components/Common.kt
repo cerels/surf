@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,11 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
+import app.surf.tv.R
 import app.surf.tv.data.model.Channel
 import app.surf.tv.ui.theme.SurfColors
 import coil3.compose.AsyncImage
@@ -36,9 +39,15 @@ private val timeFormat: DateFormat = DateFormat.getTimeInstance(DateFormat.SHORT
 
 internal fun formatTime(millis: Long): String = timeFormat.format(Date(millis))
 
+@Composable
+@ReadOnlyComposable
 internal fun formatMinutes(millis: Long): String {
-    val minutes = (millis / 60_000L).coerceAtLeast(1)
-    return if (minutes < 60) "$minutes min" else "${minutes / 60} h ${minutes % 60} min"
+    val minutes = (millis / 60_000L).coerceAtLeast(1).toInt()
+    return if (minutes < 60) {
+        stringResource(R.string.duration_minutes, minutes)
+    } else {
+        stringResource(R.string.duration_hours_minutes, minutes / 60, minutes % 60)
+    }
 }
 
 internal fun progressOf(start: Long, end: Long, now: Long): Float =

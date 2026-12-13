@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import androidx.tv.material3.Text
+import app.surf.tv.R
 import app.surf.tv.data.model.Channel
 import app.surf.tv.data.model.Program
 import app.surf.tv.ui.TvUiState
@@ -79,7 +81,7 @@ private fun GroupColumn(
     LazyColumn(state = lazy, modifier = modifier.padding(vertical = 24.dp, horizontal = 10.dp)) {
         item {
             GroupRow(
-                label = state.active?.name ?: "Playlist",
+                label = state.active?.name ?: stringResource(R.string.list_playlist_fallback),
                 count = "⇄",
                 focused = list.inGroups && list.groupCursor == 0,
                 selected = false,
@@ -96,8 +98,8 @@ private fun GroupColumn(
             }
             val hidden = group is ChannelGroup.Named && state.index.isHidden(group.name)
             GroupRow(
-                label = group.label,
-                count = if (hidden) "hidden · $count" else "$count",
+                label = group.label(),
+                count = if (hidden) stringResource(R.string.list_hidden_count, count) else "$count",
                 focused = list.inGroups && list.groupCursor == index + 1,
                 selected = group == list.group,
                 dimmed = hidden,
@@ -162,9 +164,9 @@ private fun ChannelColumn(
         Box(modifier.padding(32.dp)) {
             Text(
                 if (group == ChannelGroup.Favorites) {
-                    "No favorites yet. Hold OK on a channel, or press MENU, to add it."
+                    stringResource(R.string.list_no_favorites)
                 } else {
-                    "Nothing here yet. Channels you watch show up in Recent."
+                    stringResource(R.string.list_no_recents)
                 },
                 color = SurfColors.Dim,
             )
@@ -228,7 +230,7 @@ private fun ChannelRow(
                 if (favorite) Text("★", color = SurfColors.Favorite)
             }
             Text(
-                program?.title ?: channel.group,
+                program?.title ?: groupLabel(channel.group),
                 color = SurfColors.Dim,
                 fontSize = 13.sp,
                 maxLines = 1,
@@ -255,7 +257,7 @@ private fun DetailsColumn(state: TvUiState, channel: Channel, modifier: Modifier
         Text("${channel.number}  ${channel.name}", color = SurfColors.Dim, fontSize = 13.sp, maxLines = 1)
         if (now == null) {
             Text(
-                "No guide information for this channel",
+                stringResource(R.string.list_no_guide_for_channel),
                 color = SurfColors.Dim,
                 modifier = Modifier.padding(top = 12.dp),
             )
@@ -272,7 +274,7 @@ private fun DetailsColumn(state: TvUiState, channel: Channel, modifier: Modifier
         Text(now.description, color = SurfColors.Dim, fontSize = 14.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
         if (upcoming.isNotEmpty()) {
             Text(
-                "Up next",
+                stringResource(R.string.list_up_next),
                 color = SurfColors.Dim,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 18.dp, bottom = 6.dp),

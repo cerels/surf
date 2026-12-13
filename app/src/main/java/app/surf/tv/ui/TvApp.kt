@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -17,6 +18,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
+import app.surf.tv.R
 import app.surf.tv.ui.player.PlayerScreen
 import app.surf.tv.ui.playlists.PlaylistsScreen
 import app.surf.tv.ui.theme.SurfColors
@@ -46,8 +48,8 @@ private fun FirstRun(progress: String, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Surf", fontSize = 64.sp, fontWeight = FontWeight.ExtraBold)
+        Text(stringResource(R.string.app_name), fontSize = 64.sp, fontWeight = FontWeight.ExtraBold)
         Text(progress, color = SurfColors.AccentSoft, fontSize = 20.sp)
-        Text("Getting free public channels ready. This only takes a moment the first time.", color = SurfColors.Dim)
+        Text(stringResource(R.string.first_run_note), color = SurfColors.Dim)
     }
 }

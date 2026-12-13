@@ -1,3 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Surf</string>
+    <string name="app_name" translatable="false">Surf</string>
+
+    <!-- First launch -->
+    <string name="first_run_note">Getting free public channels ready. This only takes a moment the first time.</string>
+
+    <!-- Messages shown briefly over the picture -->
+    <string name="msg_no_previous_channel">No previous channel yet</string>
+    <string name="msg_group_hidden">%1$s hidden from All channels and the guide</string>
+    <string name="msg_group_shown">%1$s shown again</string>
+    <string name="msg_favorite_added">%1$s added to Favorites</string>
+    <string name="msg_favorite_removed">%1$s removed from Favorites</string>
+    <string name="msg_no_channel_number">No channel %1$d</string>
+    <string name="msg_already_watching">Already watching %1$s</string>
+    <plurals name="msg_switched_playlist">
+        <item quantity="one">%1$s: %2$d channel</item>
+        <item quantity="other">%1$s: %2$d channels</item>
+    </plurals>
+    <string name="msg_add_another_playlist">Add another playlist to switch</string>
+    <string name="msg_reminder_removed">Reminder removed</string>
+    <string name="msg_reminder_set">Reminder set: %1$s</string>
+    <string name="msg_press_back_to_exit">Press BACK again to exit</string>
+    <plurals name="msg_checking_start">
+        <item quantity="one">Checking %1$d channel…</item>
+        <item quantity="other">Checking %1$d channels…</item>
+    </plurals>
+    <string name="msg_checking_progress">Checking channels: %1$d of %2$d · menu to stop</string>
+    <string name="msg_no_channel_answered">No channel answered. Check the internet connection; nothing was hidden.</string>
+    <plurals name="msg_all_channels_answered">
+        <item quantity="one">%1$d channel answered</item>
+        <item quantity="other">All %1$d channels answered</item>
+    </plurals>
+    <plurals name="msg_offline_hidden">
+        <item quantity="one">%1$d offline channel hidden</item>
+        <item quantity="other">%1$d offline channels hidden</item>
+    </plurals>
+    <string name="msg_playlist_added">%1$s added</string>
+    <string name="msg_playlist_load_failed">Couldn\'t load playlist: %1$s</string>
+    <string name="msg_playlist_refreshed">Playlist refreshed</string>
+    <string name="msg_refresh_failed">Refresh failed: %1$s</string>
+    <string name="msg_playlist_removed">Playlist removed</string>
+    <string name="msg_only_categories_hide">Only playlist categories can be hidden</string>
+    <string name="msg_already_aired">That programme has already aired</string>
+
+    <!-- Progress while loading -->
+    <string name="busy_loading">Loading %1$s…</string>
+    <string name="busy_refreshing">Refreshing…</string>
+    <string name="busy_downloading_playlist">Downloading playlist…</string>
+    <plurals name="busy_channels_found">
+        <item quantity="one">%1$d channel found</item>
+        <item quantity="other">%1$d channels found</item>
+    </plurals>
+    <string name="busy_downloading_guide">Downloading TV guide…</string>
+    <plurals name="busy_guide_loaded">
+        <item quantity="one">Guide loaded: %1$d programme</item>
+        <item quantity="other">Guide loaded: %1$d programmes</item>
+    </plurals>
+
+    <!-- Errors -->
+    <string name="error_no_channels">No channels found at that link</string>
+    <string name="error_server_answered">Server answered %1$d</string>
+    <string name="error_link_scheme">Links must start with http:// or https://</string>
+    <string name="error_guide_load">Guide could not be loaded: %1$s</string>
+    <string name="error_guide_invalid">Guide file is not valid XMLTV: %1$s</string>
+    <string name="error_playlist_link">The playlist link must start with http:// or https://</string>
+    <string name="error_guide_link">The guide link must start with http:// or https://</string>
+
+    <!-- Durations and times -->
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
+
+    <!-- Channel groups -->
+    <string name="group_all">All channels</string>
+    <string name="group_favorites">Favorites</string>
+    <string name="group_recent">Recent</string>
+    <string name="group_other">Other</string>
+
+    <!-- Channel list -->
+    <string name="list_playlist_fallback">Playlist</string>
+    <string name="list_hidden_count">hidden · %1$d</string>
+    <string name="list_no_favorites">No favorites yet. Hold OK on a channel, or press MENU, to add it.</string>
+    <string name="list_no_recents">Nothing here yet. Channels you watch show up in Recent.</string>
+    <string name="list_no_guide_for_channel">No guide information for this channel</string>
+    <string name="list_up_next">Up next</string>
+
+    <!-- Guide and info bar -->
+    <string name="no_guide">No guide information</string>
+    <string name="guide_hint_watch">OK to watch this channel</string>
+    <string name="guide_hint_live">On now, %1$s left. OK to watch</string>
+    <string name="guide_hint_set_reminder">Starts in %1$s. OK to set a reminder</string>
+    <string name="guide_hint_remove_reminder">Starts in %1$s. OK to remove the reminder</string>
+    <string name="guide_hint_aired">Already aired</string>
+    <string name="info_time_left">%1$s left</string>
+    <string name="info_surfing_in">▲▼ in %1$s</string>
+    <string name="info_next">Next  %1$s  at %2$s</string>
+    <string name="playback_failed_title">This channel isn\'t responding</string>
+    <string name="playback_failed_hint">Keep surfing with ▲ ▼, or try again later. (%1$s)</string>
+    <string name="alert_starting_now">Starting now: </string>
+    <string name="alert_title_on_channel">%1$s on %2$s</string>
+    <string name="alert_press_ok">Press OK to watch</string>
+
+    <!-- Quick menu -->
+    <string name="menu_title">Menu</string>
+    <string name="menu_channel_list">Channel list</string>
+    <string name="menu_tv_guide">TV guide</string>
+    <string name="menu_switch_playlist">Switch playlist</string>
+    <string name="menu_add_favorite">Add to favorites</string>
+    <string name="menu_remove_favorite">Remove from favorites</string>
+    <string name="menu_last_channel">Last channel</string>
+    <string name="menu_stop_checking">Stop checking channels</string>
+    <plurals name="menu_recheck_channels">
+        <item quantity="one">Recheck channels (%1$d hidden)</item>
+        <item quantity="other">Recheck channels (%1$d hidden)</item>
+    </plurals>
+    <string name="menu_hide_offline">Hide offline channels</string>
+    <string name="menu_playlists">Playlists and settings</string>
+    <string name="menu_shortcuts">Shortcuts: OK channel list  ·  GUIDE  ·  number keys  ·  colour keys</string>
+
+    <!-- Playlist switcher -->
+    <string name="switcher_title">Switch playlist</string>
+    <plurals name="channel_count">
+        <item quantity="one">%1$d channel</item>
+        <item quantity="other">%1$d channels</item>
+    </plurals>
+    <string name="switcher_with_guide">%1$s, with guide</string>
+    <string name="switcher_manage">Add or manage playlists</string>
+    <string name="switcher_hint">▲ ▼ choose · OK switch · 1–9 jump · ⏮ ⏭ flip from anywhere</string>
+    <string name="playing">Playing</string>
+
+    <!-- Playlists screen -->
+    <string name="playlists_title">Playlists</string>
+    <string name="playlists_intro">One playlist plays at a time. Switch any time with the yellow key or the menu.</string>
+    <string name="playlists_empty">No playlists yet. Add one with a link, or pick a free source on the right.</string>
+    <string name="playlist_playing">%1$s   ·   Playing</string>
+    <string name="playlist_details_guide">%1$s, with guide, updated %2$s</string>
+    <string name="playlist_details_no_guide">%1$s, no guide, updated %2$s</string>
+    <string name="playlist_watch">Watch</string>
+    <string name="playlist_switch">Switch</string>
+    <string name="playlist_refresh">Refresh</string>
+    <string name="playlist_delete">Delete</string>
+    <string name="playlist_delete_confirm">Press again to delete</string>
+    <string name="free_title">Free public channels</string>
+    <string name="free_intro">From the iptv-org project: thousands of publicly available streams.</string>
+    <string name="free_one_at_a_time">One country, language or region at a time</string>
+    <string name="free_section_button">%1$s  ›</string>
+    <string name="free_section_title">Free public channels  ›  %1$s</string>
+    <plurals name="free_section_count">
+        <item quantity="one">%1$d playlist. OK adds it, BACK returns.</item>
+        <item quantity="other">%1$d playlists. OK adds one, BACK returns.</item>
+    </plurals>
+    <string name="free_added">added</string>
+    <string name="add_own_title">Add your own</string>
+    <string name="add_name">Name</string>
+    <string name="add_playlist_link">Playlist link (M3U)</string>
+    <string name="add_guide_link">Guide link (XMLTV, optional)</string>
+    <string name="add_button">Add playlist</string>
+
+    <!-- Presets and iptv-org catalog -->
+    <string name="preset_free_public">Free public channels</string>
+    <string name="preset_news">Public news channels</string>
+    <string name="preset_demo">Demo test streams</string>
+    <string name="catalog_by_country">By country</string>
+    <string name="catalog_by_language">By language</string>
+    <string name="catalog_by_region">By region</string>
+    <string name="catalog_by_category">By category</string>
+    <string name="catalog_all_countries">All countries in one playlist</string>
+    <string name="catalog_all_languages">All languages in one playlist</string>
+    <!-- Name of a playlist added from a language, region or category, e.g. "Spanish channels" -->
+    <string name="catalog_playlist_name">%1$s channels</string>
+    <string name="catalog_international">🌐 International</string>
+    <string name="catalog_undefined">Undefined</string>
+
+    <!-- iptv-org regions -->
+    <string name="region_afr">Africa</string>
+    <string name="region_amer">Americas</string>
+    <string name="region_noram">North America</string>
+    <string name="region_cenamer">Central America</string>
+    <string name="region_carib">Caribbean</string>
+    <string name="region_southam">South America</string>
+    <string name="region_latam">Latin America</string>
+    <string name="region_eur">Europe</string>
+    <string name="region_asia">Asia</string>
+    <string name="region_mideast">Middle East</string>
+    <string name="region_oce">Oceania</string>
+
+    <!-- iptv-org categories, also the groups of the default playlist -->
+    <string name="category_animation">Animation</string>
+    <string name="category_auto">Auto</string>
+    <string name="category_business">Business</string>
+    <string name="category_classic">Classic</string>
+    <string name="category_comedy">Comedy</string>
+    <string name="category_cooking">Cooking</string>
+    <string name="category_culture">Culture</string>
+    <string name="category_documentary">Documentary</string>
+    <string name="category_education">Education</string>
+    <string name="category_entertainment">Entertainment</string>
+    <string name="category_family">Family</string>
+    <string name="category_general">General</string>
+    <string name="category_interactive">Interactive</string>
+    <string name="category_kids">Kids</string>
+    <string name="category_legislative">Legislative</string>
+    <string name="category_lifestyle">Lifestyle</string>
+    <string name="category_movies">Movies</string>
+    <string name="category_music">Music</string>
+    <string name="category_news">News</string>
+    <string name="category_outdoor">Outdoor</string>
+    <string name="category_public">Public</string>
+    <string name="category_relax">Relax</string>
+    <string name="category_religious">Religious</string>
+    <string name="category_science">Science</string>
+    <string name="category_series">Series</string>
+    <string name="category_shop">Shop</string>
+    <string name="category_sports">Sports</string>
+    <string name="category_travel">Travel</string>
+    <string name="category_weather">Weather</string>
+    <string name="category_woman">Woman</string>
 </resources>

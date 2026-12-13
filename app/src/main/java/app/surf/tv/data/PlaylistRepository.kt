@@ -1,6 +1,7 @@
 package app.surf.tv.data
 
 import androidx.room.withTransaction
+import app.surf.tv.R
 import app.surf.tv.data.db.ChannelEntity
 import app.surf.tv.data.db.PlaylistEntity
 import app.surf.tv.data.db.ProgramEntity
@@ -30,6 +31,7 @@ import javax.inject.Singleton
 class PlaylistRepository @Inject constructor(
     private val db: SurfDatabase,
     private val opener: SourceOpener,
+    private val strings: AppStrings,
     @param:IoDispatcher private val io: CoroutineDispatcher,
 ) {
     fun playlists(): Flow<List<Playlist>> =
@@ -96,10 +98,10 @@ class PlaylistRepository @Inject constructor(
     }
 
     private fun download(url: String, progress: (String) -> Unit): M3uPlaylist {
-        progress("Downloading playlist…")
+        progress(strings(R.string.busy_downloading_playlist))
         val parsed = opener.open(url).use { M3uParser.parse(it.bufferedReader()) }
-        if (parsed.entries.isEmpty()) throw IOException("No channels found at that link")
-        progress("${parsed.entries.size} channels found")
+        if (parsed.entries.isEmpty()) throw IOException(strings(R.string.error_no_channels))
+        progress(strings.count(R.plurals.busy_channels_found, parsed.entries.size))
         return parsed
     }
 
@@ -109,19 +111,19 @@ class PlaylistRepository @Inject constructor(
         channels: List<ChannelEntity>,
         progress: (String) -> Unit,
     ): String? {
-        progress("Downloading TV guide…")
+        progress(strings(R.string.busy_downloading_guide))
         val rows = try {
             opener.open(url).use { parseGuide(it, playlistId, channels) }
         } catch (e: IOException) {
-            return "Guide could not be loaded: ${e.message}"
+            return strings(R.string.error_guide_load, e.message.orEmpty())
         } catch (e: org.xmlpull.v1.XmlPullParserException) {
-            return "Guide file is not valid XMLTV: ${e.message}"
+            return strings(R.string.error_guide_invalid, e.message.orEmpty())
         }
         db.withTransaction {
             db.programs().clear(playlistId)
             db.programs().insertAll(rows)
         }
-        progress("Guide loaded: ${rows.size} programmes")
+        progress(strings.count(R.plurals.busy_guide_loaded, rows.size))
         return null
     }
 
@@ -181,7 +183,7 @@ internal fun List<M3uEntry>.toEntities(playlistId: Long): List<ChannelEntity> {
             position = index,
             number = entry.number ?: (index + 1),
             name = entry.name,
-            groupTitle = entry.group ?: "Other",
+            groupTitle = entry.group ?: CatalogNames.OTHER_GROUP,
             logo = entry.logo,
             streamUrl = entry.url,
         )
