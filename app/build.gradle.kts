@@ -25,8 +25,8 @@ android {
         applicationId = "app.surf.tv"
         minSdk = 23
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
         // TV boxes are ARM; leaving out x86 keeps the FFmpeg decoders from doubling the APK.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
