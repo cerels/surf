@@ -10,7 +10,7 @@ enum class RemoteKey(val digit: Int = -1) {
     Up, Down, Left, Right, Ok, Back,
     ChannelUp, ChannelDown, PageUp, PageDown,
     Menu, Guide, Info, Last, Red, Green, Yellow, Blue,
-    NextPlaylist, PreviousPlaylist,
+    NextPlaylist, PreviousPlaylist, Audio, Captions,
     D0(0), D1(1), D2(2), D3(3), D4(4), D5(5), D6(6), D7(7), D8(8), D9(9),
     ;
 
@@ -54,6 +54,8 @@ enum class RemoteKey(val digit: Int = -1) {
             AndroidKeyEvent.KEYCODE_PROG_BLUE to Blue,
             AndroidKeyEvent.KEYCODE_MEDIA_NEXT to NextPlaylist,
             AndroidKeyEvent.KEYCODE_MEDIA_PREVIOUS to PreviousPlaylist,
+            AndroidKeyEvent.KEYCODE_MEDIA_AUDIO_TRACK to Audio,
+            AndroidKeyEvent.KEYCODE_CAPTIONS to Captions,
         )
     }
 }

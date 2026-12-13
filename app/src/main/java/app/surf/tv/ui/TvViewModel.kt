@@ -17,6 +17,8 @@ import app.surf.tv.data.model.Playlist
 import app.surf.tv.data.model.Program
 import app.surf.tv.data.model.Reminder
 import app.surf.tv.data.source.StreamProbe
+import app.surf.tv.player.TrackOption
+import app.surf.tv.player.TrackPreferences
 import app.surf.tv.player.TvPlayerFactory
 import dagger.hilt.android.lifecycle.HiltViewModel
 import app.surf.tv.ui.list.ChannelGroup
@@ -134,9 +136,9 @@ class TvViewModel @Inject constructor(
         combine(playlists, activeId, lineup, ::Triple),
         combine(favorites, recents, programs, ::Triple),
         session,
-        tvPlayer.status,
+        combine(tvPlayer.status, tvPlayer.tracks, ::Pair),
         clock,
-    ) { (all, id, line), (fav, rec, guide), s, status, now ->
+    ) { (all, id, line), (fav, rec, guide), s, (status, tracks), now ->
         val fresh = line.playlistId == id
         val index = if (fresh) line.index else ChannelIndex.Empty
         TvUiState(
@@ -161,10 +163,12 @@ class TvViewModel @Inject constructor(
             now = now,
             offlineCount = if (fresh) line.offlineCount else 0,
             checking = s.checking,
+            tracks = tracks,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, TvUiState())
 
     init {
+        viewModelScope.launch { tvPlayer.applyPreferences(prefs.trackPreferences()) }
         viewModelScope.launch { lineup.collect(::onLineup) }
         viewModelScope.launch { clock.collect(::checkReminders) }
         viewModelScope.launch {
@@ -412,6 +416,17 @@ class TvViewModel @Inject constructor(
             }
         }
         return false
+    }
+
+    override fun selectAudio(option: TrackOption) {
+        tvPlayer.selectAudio(option)
+        option.language?.let { viewModelScope.launch { prefs.setAudioLanguage(it) } }
+    }
+
+    override fun selectSubtitles(option: TrackOption?) {
+        tvPlayer.selectSubtitles(option)
+        val choice = option?.let { TrackPreferences.Subtitles.On(it.language) } ?: TrackPreferences.Subtitles.Off
+        viewModelScope.launch { prefs.setSubtitles(choice) }
     }
 
     override fun checkChannels() {

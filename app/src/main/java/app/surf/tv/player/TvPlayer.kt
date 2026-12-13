@@ -7,6 +7,9 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.datasource.DataSource
@@ -38,6 +41,11 @@ class TvPlayer(context: Context, client: OkHttpClient) {
     private val mutableStatus = MutableStateFlow<PlaybackStatus>(PlaybackStatus.Idle)
     val status: StateFlow<PlaybackStatus> = mutableStatus.asStateFlow()
 
+    private val mutableTracks = MutableStateFlow(MediaTracks.None)
+
+    /** Audio and subtitle tracks of the channel playing now. */
+    val tracks: StateFlow<MediaTracks> = mutableTracks.asStateFlow()
+
     private var url: String? = null
 
     private val listener = object : Player.Listener {
@@ -50,6 +58,10 @@ class TvPlayer(context: Context, client: OkHttpClient) {
             if (playbackState == Player.STATE_READY && !player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) {
                 mutableStatus.value = PlaybackStatus.Playing
             }
+        }
+
+        override fun onTracksChanged(tracks: Tracks) {
+            mutableTracks.value = MediaTracks.of(tracks)
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -93,10 +105,67 @@ class TvPlayer(context: Context, client: OkHttpClient) {
     fun play(streamUrl: String) {
         url = streamUrl
         mutableStatus.value = PlaybackStatus.Tuning
+        mutableTracks.value = MediaTracks.None
+        // A pick made on the last channel points at its tracks; the remembered languages carry over.
+        updateParameters {
+            clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+            clearOverridesOfType(C.TRACK_TYPE_TEXT)
+        }
         val item = MediaItem.fromUri(streamUrl)
         val hls = Util.inferContentType(Uri.parse(streamUrl)) == C.CONTENT_TYPE_HLS
         player.setMediaSource(if (hls) hlsSources.createMediaSource(item) else defaultSources.createMediaSource(item))
         player.prepare()
+    }
+
+    /** Applies the languages remembered from earlier picks to every channel from now on. */
+    fun applyPreferences(preferences: TrackPreferences) {
+        updateParameters {
+            preferences.audioLanguage?.let(::setPreferredAudioLanguage)
+            when (val subtitles = preferences.subtitles) {
+                null -> Unit
+                TrackPreferences.Subtitles.Off -> setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                is TrackPreferences.Subtitles.On -> subtitlesOn(subtitles.language)
+            }
+        }
+    }
+
+    /** Plays [option] on this channel, and prefers its language on the next ones. */
+    fun selectAudio(option: TrackOption) {
+        val group = groupOf(option) ?: return
+        updateParameters {
+            setOverrideForType(TrackSelectionOverride(group, option.track))
+            option.language?.let(::setPreferredAudioLanguage)
+        }
+    }
+
+    /** Shows [option], or turns subtitles off when it is null. */
+    fun selectSubtitles(option: TrackOption?) {
+        if (option == null) {
+            updateParameters {
+                clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+            }
+            return
+        }
+        val group = groupOf(option) ?: return
+        updateParameters {
+            subtitlesOn(option.language)
+            setOverrideForType(TrackSelectionOverride(group, option.track))
+        }
+    }
+
+    private fun TrackSelectionParameters.Builder.subtitlesOn(language: String?) {
+        setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+        setPreferredTextLanguage(language)
+        // Closed captions often carry no language; with none asked for, any track will do.
+        setSelectUndeterminedTextLanguage(language == null)
+    }
+
+    private fun groupOf(option: TrackOption) =
+        player.currentTracks.groups.firstOrNull { it.mediaTrackGroup.id == option.groupId }?.mediaTrackGroup
+
+    private inline fun updateParameters(change: TrackSelectionParameters.Builder.() -> Unit) {
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().apply(change).build()
     }
 
     fun stop() {
@@ -104,6 +173,7 @@ class TvPlayer(context: Context, client: OkHttpClient) {
         player.stop()
         player.clearMediaItems()
         mutableStatus.value = PlaybackStatus.Idle
+        mutableTracks.value = MediaTracks.None
     }
 
     /** Frees the connection while the app is in the background, keeping the channel to resume. */

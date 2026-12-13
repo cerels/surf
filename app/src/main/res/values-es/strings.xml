@@ -41,6 +41,8 @@
     <string name="msg_playlist_removed">Lista eliminada</string>
     <string name="msg_only_categories_hide">Solo se pueden ocultar las categorías de la lista</string>
     <string name="msg_already_aired">Ese programa ya se emitió</string>
+    <string name="msg_no_audio_choice">Este canal tiene una sola pista de audio</string>
+    <string name="msg_no_subtitles">Este canal no tiene subtítulos</string>
     <string name="busy_loading">Cargando %1$s…</string>
     <string name="busy_refreshing">Actualizando…</string>
     <string name="busy_downloading_playlist">Descargando la lista…</string>
@@ -103,7 +105,20 @@
     </plurals>
     <string name="menu_hide_offline">Ocultar canales sin señal</string>
     <string name="menu_playlists">Listas y ajustes</string>
+    <string name="menu_audio">Audio: %1$s</string>
+    <string name="menu_subtitles">Subtítulos: %1$s</string>
     <string name="menu_shortcuts">Atajos: OK lista de canales  ·  GUIDE  ·  teclas numéricas  ·  teclas de colores</string>
+
+    <string name="subtitles_off">Desactivados</string>
+    <string name="track_automatic">Automático</string>
+    <string name="picker_audio_title">Audio</string>
+    <string name="picker_subtitles_title">Subtítulos</string>
+    <string name="picker_hint">OK para elegir  ·  BACK para volver</string>
+    <string name="track_numbered">Pista %1$d</string>
+    <string name="track_mono">Mono</string>
+    <string name="track_stereo">Estéreo</string>
+    <string name="track_closed_captions">CC</string>
+    <string name="track_forced">Forzados</string>
     <string name="switcher_title">Cambiar de lista</string>
     <plurals name="channel_count">
         <item quantity="one">%1$d canal</item>

@@ -41,6 +41,8 @@
     <string name="msg_playlist_removed">Liste supprimée</string>
     <string name="msg_only_categories_hide">Seules les catégories de la liste peuvent être masquées</string>
     <string name="msg_already_aired">Cette émission est déjà passée</string>
+    <string name="msg_no_audio_choice">Cette chaîne n\'a qu\'une piste audio</string>
+    <string name="msg_no_subtitles">Cette chaîne n\'a pas de sous-titres</string>
     <string name="busy_loading">Chargement de %1$s…</string>
     <string name="busy_refreshing">Actualisation…</string>
     <string name="busy_downloading_playlist">Téléchargement de la liste…</string>
@@ -103,7 +105,20 @@
     </plurals>
     <string name="menu_hide_offline">Masquer les chaînes hors ligne</string>
     <string name="menu_playlists">Listes et réglages</string>
+    <string name="menu_audio">Audio : %1$s</string>
+    <string name="menu_subtitles">Sous-titres : %1$s</string>
     <string name="menu_shortcuts">Raccourcis : OK liste des chaînes  ·  GUIDE  ·  touches numériques  ·  touches de couleur</string>
+
+    <string name="subtitles_off">Désactivés</string>
+    <string name="track_automatic">Automatique</string>
+    <string name="picker_audio_title">Audio</string>
+    <string name="picker_subtitles_title">Sous-titres</string>
+    <string name="picker_hint">OK pour choisir  ·  BACK pour revenir</string>
+    <string name="track_numbered">Piste %1$d</string>
+    <string name="track_mono">Mono</string>
+    <string name="track_stereo">Stéréo</string>
+    <string name="track_closed_captions">CC</string>
+    <string name="track_forced">Forcés</string>
     <string name="switcher_title">Changer de liste</string>
     <plurals name="channel_count">
         <item quantity="one">%1$d chaîne</item>

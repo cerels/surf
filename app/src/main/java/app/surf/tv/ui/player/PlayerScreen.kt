@@ -34,6 +34,8 @@ import app.surf.tv.ui.guide.GuideOverlay
 import app.surf.tv.ui.list.ChannelListOverlay
 import app.surf.tv.ui.menu.QuickMenu
 import app.surf.tv.ui.menu.PlaylistSwitcher
+import app.surf.tv.ui.menu.TrackKind
+import app.surf.tv.ui.menu.TrackPicker
 import app.surf.tv.ui.remote.RemoteKeyReader
 import kotlinx.coroutines.delay
 
@@ -96,6 +98,12 @@ internal fun PlayerScreen(state: TvUiState, player: Player, actions: TvActions, 
         val menuOpen = state.overlay == Overlay.Menu
         OverlayPanel(menuOpen, Modifier.align(Alignment.CenterEnd), from = SlideFrom.Right) {
             QuickMenu(heldWhileHidden(menuOpen, state), overlays.menu.index)
+        }
+        val tracksOpen = state.overlay == Overlay.Audio || state.overlay == Overlay.Subtitles
+        OverlayPanel(tracksOpen, Modifier.align(Alignment.CenterEnd), from = SlideFrom.Right) {
+            val held = heldWhileHidden(tracksOpen, state)
+            val kind = if (held.overlay == Overlay.Subtitles) TrackKind.Subtitles else TrackKind.Audio
+            TrackPicker(held.tracks, kind, overlays.tracks.index)
         }
         val switcherOpen = state.overlay == Overlay.Switcher
         OverlayPanel(switcherOpen, Modifier.align(Alignment.Center)) {
