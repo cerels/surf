@@ -1,5 +1,10 @@
 # Surf
 
+<p>
+  <a href="https://github.com/cerels/surf/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/cerels/surf"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="80"></a>
+</p>
+
 A free IPTV player for Android TV, built for channel surfing. It works entirely with the remote: no touch, no mouse.
 On first launch it loads the free public channels from [iptv-org](https://github.com/iptv-org/iptv), so there is something to watch before anything is set up.
 
